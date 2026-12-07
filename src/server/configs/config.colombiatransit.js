@@ -127,7 +127,7 @@ export default {
     airplane: { availableForSelection: true, defaultValue: true },
     citybike: { availableForSelection: true, defaultValue: false },
     scooter: { availableForSelection: false, defaultValue: false },
-    taxi: { availableForSelection: false, defaultValue: false },
+    taxi: { availableForSelection: true, defaultValue: false }, // taxi areas, see taxiZone
   },
 
   // Bike sharing (GBFS via OTP's vehicle-rental updater). The key must be the
@@ -302,6 +302,18 @@ export default {
       },
     ],
   },
+
+  // Taxi areas with official tariffs (ColombiaTransit/gtfs-colombia-taxi, OTP
+  // TaxiRouting): a taxi to or from transit, or for the whole trip, when both
+  // ends lie in one area. Route type 1500 = Taxi Service.
+  taxiZone: {
+    enabled: true,
+    transit: true,
+    direct: true,
+    allowedRouteTypes: [1500],
+    showBothDirectAndTransitResults: true,
+  },
+  defaultSettings: { includeTaxiSuggestions: true },
 
   showWeatherInformation: false,
   includeCarSuggestions: false,

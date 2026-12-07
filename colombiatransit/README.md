@@ -21,7 +21,8 @@ Things to know about the config:
   in `feedIds`. Trip planning uses every feed in OTP. Add each new OTP feed here.
 - **Transport modes:** bus, rail (Metro de Medellín has `route_type` 2), subway,
   tram, ferry (river boats), funicular, gondola and airplane are on.
-  `citybike` can be selected (off by default).
+  `citybike` can be selected (off by default); `taxi` is the switch for the
+  taxi areas (`taxiZone`).
 - **Bike sharing (GBFS):** `tembici-bogota`, `encicla`, `bicirio-rionegro`, each
   with `season: { alwaysOn: true }`. The names must match the OTP updaters.
 - **`stopPageHideArrivals: true`:** stop pages show departures only.
@@ -71,6 +72,15 @@ TransMiCable, MIOCable, Monserrate)
 - Routes without a short name (flights) show their long name
   (`withRouteNames` in `trafficnow/utils.js`), and cancelled departures show the
   flight number (`tripShortName`).
+
+**Taxi areas** (OTP TaxiRouting, feed `taxi` from
+ColombiaTransit/gtfs-colombia-taxi)
+- `taxiZone` in the config (route type 1500), `includeTaxiSuggestions` on by
+  default, `transportModes.taxi` selectable so the taxi switch shows in the
+  search settings.
+- `TaxiLeg.jsx` also shows the area's tariff text (`pickupBookingInfo.message`,
+  style `.taxi-leg-message` in `itinerary.scss`); `book-a-lift` reads "Take a
+  taxi" / "Tome un taxi" instead of HSL's app wording.
 
 **Stop pages without arrivals:** `stopPageHideArrivals` in
 `DepartureListContainer.jsx`.

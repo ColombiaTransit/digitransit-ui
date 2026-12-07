@@ -120,6 +120,10 @@ export default function TaxiLeg(props) {
             bookingUrl={bookingUrl}
             icon={config.flex.taxiExternalIcon}
           />
+          {/* ColombiaTransit: the tariff text of the taxi area (booking_rules message) */}
+          {props.leg.pickupBookingInfo?.message && (
+            <div className="taxi-leg-message">{props.leg.pickupBookingInfo.message}</div>
+          )}
           {alternativeOperators &&
             alternativeOperators.map(operator => {
               return (

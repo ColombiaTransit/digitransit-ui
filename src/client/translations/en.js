@@ -73,7 +73,7 @@ export default {
     'bike-park-disclaimer-header': 'Park your bike',
     'bike-station-disabled': 'The bike station is out of service.',
     'biking-speed': 'Biking speed',
-    'book-a-lift': 'Use taxis via the app',
+    'book-a-lift': 'Take a taxi',
     'booking-method': 'Booking method',
     bus: 'Bus',
     'bus-express': 'Trunk bus',

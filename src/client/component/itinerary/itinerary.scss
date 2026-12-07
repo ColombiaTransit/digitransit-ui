@@ -3190,3 +3190,10 @@ span.itinerary-stop-code {
     }
   }
 }
+
+// ColombiaTransit: tariff text of a taxi area on the taxi leg (TaxiLeg.jsx)
+.taxi-leg-message {
+  margin-top: var(--space-s);
+  font-size: $font-size-small;
+  line-height: 1.4;
+}

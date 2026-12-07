@@ -77,7 +77,7 @@ export default {
     'bike-park-disclaimer-header': 'Deje su bicicleta',
     'bike-station-disabled': 'La estación de bicicletas está fuera de servicio.',
     'biking-speed': 'Velocidad en bicicleta',
-    'book-a-lift': 'Pida un taxi por la aplicación',
+    'book-a-lift': 'Tome un taxi',
     'booking-method': 'Forma de reserva',
     bus: 'Bus',
     'bus-express': 'Bus troncal',
