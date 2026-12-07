@@ -116,6 +116,20 @@ export default {
     'sincelejo',
     'valledupar',
     'vuelos', // domestic flights (ColombiaTransit/gtfs-colombia-flights)
+    'barranquilla',
+    'bucaramanga',
+    'cartagena',
+    'rapido_rionegro',
+    'tren_flores',
+    'turistren',
+    // river transport (ColombiaTransit/gtfs-colombia-fluvial)
+    'fluvial_barranca',
+    'fluvial_elbanco',
+    'fluvial_islagrande',
+    'fluvial_leticia',
+    'fluvial_monteria',
+    'fluvial_tayrona',
+    'fluvial_tolu',
   ],
 
   transportModes: {
@@ -126,7 +140,7 @@ export default {
     // Metrocable (Medellín), TransMiCable (Bogotá), MIOCable (Cali), Monserrate
     gondola: { availableForSelection: true, defaultValue: true },
     rail: { availableForSelection: true, defaultValue: true }, // Metro de Medellín A and B are route_type 2
-    ferry: { availableForSelection: false, defaultValue: false },
+    ferry: { availableForSelection: true, defaultValue: true }, // lanchas, planchones (gtfs-colombia-fluvial)
     airplane: { availableForSelection: true, defaultValue: true },
     citybike: { availableForSelection: true, defaultValue: false },
     scooter: { availableForSelection: false, defaultValue: false },
