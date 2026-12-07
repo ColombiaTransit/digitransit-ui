@@ -22,6 +22,12 @@ services:
       GEOCODING_BASE_URL: ${GEOCODING_BASE_URL:-https://apiv2.colombiatransit.co/api/pelias/v1}
       MAP_URL: ${MAP_URL:-https://tileserver.colombiatransit.co}
       ROOTLINK: ${ROOTLINK:-https://colombiatransit.co}
+      OTP_TIMEOUT: ${OTP_TIMEOUT:-20000}
+      # Matomo (statistics): base URL of the Matomo server and the site id.
+      # Empty = no tracking. Cookieless unless MATOMO_DISABLE_COOKIES=false.
+      MATOMO_URL: ${MATOMO_URL:-}
+      MATOMO_SITE_ID: ${MATOMO_SITE_ID:-}
+      MATOMO_DISABLE_COOKIES: ${MATOMO_DISABLE_COOKIES:-true}
     networks:
       traefik:
         aliases: [digitransit-ui-colombiatransit]
