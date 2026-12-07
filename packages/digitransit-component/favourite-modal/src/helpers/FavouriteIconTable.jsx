@@ -1,28 +1,16 @@
 import PropTypes from 'prop-types';
 import cx from 'classnames';
-import { useTranslation } from 'react-i18next';
+import { useIntl } from 'react-intl';
 import Icon from '@digitransit-component/digitransit-component-icon';
-import styles from './styles.scss';
-import i18n from './i18n';
+import styles from './styles.module.scss';
 
-export const FAVOURITE_ICON_NAMES = [
-  'place',
-  'home',
-  'work',
-  'sport',
-  'school',
-  'shopping',
-];
+export const FAVOURITE_ICON_NAMES = ['place', 'home', 'work', 'sport', 'school', 'shopping'];
 
 export const toFavouriteIconId = name => `icon-icon_${name}`;
 
 /** Icon picker: one toggle button per favourite icon. */
-export default function FavouriteIconTable({
-  selectedIconId = '',
-  onSelect,
-  lang,
-}) {
-  const { t } = useTranslation('translation', { i18n });
+export default function FavouriteIconTable({ selectedIconId = '', onSelect }) {
+  const { formatMessage } = useIntl();
 
   return (
     <div className={styles.iconTable}>
@@ -32,11 +20,9 @@ export default function FavouriteIconTable({
           <button
             key={name}
             type="button"
-            className={cx(styles.iconButton, styles[name], {
-              [styles.selected]: selected,
-            })}
+            className={cx(styles.iconButton, styles[name], { [styles.selected]: selected })}
             aria-pressed={selected}
-            aria-label={t(name, { lng: lang })}
+            aria-label={formatMessage({ id: name })}
             onClick={() => onSelect(name)}
           >
             <Icon img={name} color="currentColor" />
@@ -49,6 +35,5 @@ export default function FavouriteIconTable({
 
 FavouriteIconTable.propTypes = {
   onSelect: PropTypes.func.isRequired,
-  lang: PropTypes.string.isRequired,
   selectedIconId: PropTypes.string,
 };

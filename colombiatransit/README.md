@@ -7,10 +7,10 @@ ColombiaTransit theme for https://colombiatransit.co.
 
 | File | |
 |---|---|
-| `server/configs/config.colombiatransit.js` | URLs, languages (es, en), feeds, map area, texts |
-| `styles/themes/colombiatransit/theme.scss` | colours (primary `#dc0451`) |
-| `app/assets/images/colombiatransit/` | navbar logo and favicon |
-| `server/configs/config.default.js` | one line: `colombiatransit` in `themeMap` |
+| `src/server/configs/config.colombiatransit.js` | URLs, languages (es, en), feeds, map area, texts |
+| `src/styles/themes/colombiatransit/theme.scss` | colours (primary `#dc0451`) |
+| `src/client/assets/images/colombiatransit/` | navbar logo and favicon (`colombiatransit-favicon.png` is found by name) |
+| `src/server/configs/config.default.js` | one line: `colombiatransit` in `themeMap` |
 | `.github/workflows/colombiatransit-image.yml` | builds `ghcr.io/colombiatransit/digitransit-ui` |
 | `colombiatransit/` | compose file, Traefik file, this README |
 

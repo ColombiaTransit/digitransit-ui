@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
-// Vitest setup for the app unit suite (replaces the former Mocha
+// Vitest setup for the client unit suite (replaces the former Mocha
 // test/unit/helpers/init.js, now removed). jsdom's own `environment: 'jsdom'`
-// (vitest.config.js's `app` project) already provides window/document/navigator/
+// (vitest.config.js's `client` project) already provides window/document/navigator/
 // localStorage/sessionStorage globally, so this file doesn't need to
 // construct a JSDOM instance or copy its properties onto `global` by hand.
 import { cleanup } from '@testing-library/react';
@@ -9,8 +9,14 @@ import Link from 'found/Link';
 import axios from 'axios';
 import { Settings } from 'luxon';
 import ReactModal from 'react-modal';
-import { initAnalyticsClientSide } from '../../../utils/shared/analyticsUtils';
+import { initAnalyticsClientSide } from '../../../src/shared/utils/analyticsUtils';
+import { initHslfiLocale } from '../../../src/client/utils/hslfiLocale';
+import translations from '../../../src/client/translations/en';
 import { relayMock, withRelayStubs } from './mock-relay';
+
+// Components pass the design system locale to @hsl-fi components; the client
+// bootstrap sets it up in the browser.
+initHslfiLocale('en', translations.en);
 
 // Relay is stubbed here once, for both entry points, so components get the
 // same hooks whichever one they import from. The stubs read their behaviour
@@ -19,37 +25,28 @@ import { relayMock, withRelayStubs } from './mock-relay';
 // files: test files share one module registry per worker (vitest.config.js
 // `isolate: false`), so a mock must be the same for every file (see
 // docs/Tests.md).
-vi.mock('react-relay', async importOriginal =>
-  withRelayStubs(await importOriginal()),
-);
-vi.mock('react-relay/hooks', async importOriginal =>
-  withRelayStubs(await importOriginal()),
-);
+vi.mock('react-relay', async importOriginal => withRelayStubs(await importOriginal()));
+vi.mock('react-relay/hooks', async importOriginal => withRelayStubs(await importOriginal()));
 
 // getJson uses axios, which would use jsdom's XMLHttpRequest by default.
 // Route it through fetch so tests can keep mocking fetch.
 axios.defaults.adapter = 'fetch';
 
 // jsdom has no layout, so react-truncate-markup would cut the text.
-vi.mock('react-truncate-markup', () => ({
-  default: ({ children }) => children,
-}));
+vi.mock('react-truncate-markup', () => ({ default: ({ children }) => children }));
 
 // set up timezone in luxon; restored after every test (see afterEach below)
 const luxonDefaults = { zone: 'Europe/Helsinki', locale: 'fi' };
 Settings.defaultZone = luxonDefaults.zone;
 Settings.defaultLocale = luxonDefaults.locale;
 
-Object.defineProperty(window.navigator, 'userAgent', {
-  value: 'node.js',
-  configurable: true,
-});
+Object.defineProperty(window.navigator, 'userAgent', { value: 'node.js', configurable: true });
 
 // react-modal (used internally by @hsl-fi/modal, rendered for real now that
 // the old Mocha suite's @hsl-fi/* stubbing hack has been dropped - see
 // docs/Tests.md) requires an `appElement`/`#app` DOM node to exist for its
 // aria-hidden accessibility handling, mirroring the real `<div id="app">`
-// root element `server/middleware/shell.js` renders the app into. The test
+// root element `src/server/middleware/shell.js` renders the app into. The test
 // files of a worker share one document, so the element is created once.
 let appRoot = document.getElementById('app');
 if (!appRoot) {
@@ -58,9 +55,7 @@ if (!appRoot) {
   document.body.appendChild(appRoot);
 }
 
-const config = {
-  useCookiesPrompt: false,
-};
+const config = { useCookiesPrompt: false };
 // For Google Tag Manager
 initAnalyticsClientSide(config);
 

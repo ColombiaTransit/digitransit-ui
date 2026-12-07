@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { useTranslation } from 'react-i18next';
+import { useIntl } from 'react-intl';
 import { TextInput } from '@hsl-fi/form';
 import { Button } from '@hsl-fi/layout-primitives';
-import styles from './styles.scss';
-import i18n from './i18n';
+import styles from './styles.module.scss';
 import FavouriteIconTable, { toFavouriteIconId } from './FavouriteIconTable';
 
 const NO_EDITS = {};
@@ -16,20 +15,17 @@ const NO_EDITS = {};
 export default function FavouriteForm({
   favourite,
   isEdit,
-  lang,
   autosuggestComponent,
   saveFavourite,
   cancelSelected,
   handleClose,
 }) {
-  const { t } = useTranslation('translation', { i18n });
+  const { formatMessage } = useIntl();
   const [edits, setEdits] = useState(NO_EDITS);
   const current = { ...favourite, ...edits };
 
   const canSave =
-    !!current.selectedIconId &&
-    Number.isFinite(current.lat) &&
-    Number.isFinite(current.lon);
+    !!current.selectedIconId && Number.isFinite(current.lat) && Number.isFinite(current.lon);
 
   const specifyName = event => {
     const { value } = event.target;
@@ -37,10 +33,7 @@ export default function FavouriteForm({
   };
 
   const selectIcon = iconName => {
-    setEdits(previous => ({
-      ...previous,
-      selectedIconId: toFavouriteIconId(iconName),
-    }));
+    setEdits(previous => ({ ...previous, selectedIconId: toFavouriteIconId(iconName) }));
   };
 
   const save = () => {
@@ -48,11 +41,7 @@ export default function FavouriteForm({
       return;
     }
     const { defaultName, ...rest } = current;
-    saveFavourite({
-      ...rest,
-      name: current.name || defaultName,
-      type: 'place',
-    });
+    saveFavourite({ ...rest, name: current.name || defaultName, type: 'place' });
     if (isEdit) {
       cancelSelected();
     } else {
@@ -60,7 +49,7 @@ export default function FavouriteForm({
     }
   };
 
-  const namePlaceholder = t('input-placeholder', { lng: lang });
+  const namePlaceholder = formatMessage({ id: 'input-placeholder' });
 
   return (
     <div className={styles.content}>
@@ -76,16 +65,10 @@ export default function FavouriteForm({
       </div>
       <fieldset className={styles.iconFieldset}>
         <legend className={styles.legend}>
-          {t('choose-icon', { lng: lang })}
-          <span className={styles.srOnly}>
-            {t('required-text', { lng: lang })}
-          </span>
+          {formatMessage({ id: 'choose-icon' })}
+          <span className={styles.srOnly}>{formatMessage({ id: 'required-text' })}</span>
         </legend>
-        <FavouriteIconTable
-          selectedIconId={current.selectedIconId}
-          onSelect={selectIcon}
-          lang={lang}
-        />
+        <FavouriteIconTable selectedIconId={current.selectedIconId} onSelect={selectIcon} />
       </fieldset>
       <div className={styles.buttons}>
         <Button
@@ -95,20 +78,15 @@ export default function FavouriteForm({
           disabled={!canSave}
           aria-label={
             canSave
-              ? t('save-place', { lng: lang })
-              : t('cannot-save-place', { lng: lang })
+              ? formatMessage({ id: 'save-place' })
+              : formatMessage({ id: 'cannot-save-place' })
           }
           onClick={save}
         >
-          {t('save', { lng: lang })}
+          {formatMessage({ id: 'save' })}
         </Button>
-        <Button
-          variant="secondary"
-          size="l"
-          expand
-          onClick={isEdit ? cancelSelected : handleClose}
-        >
-          {t('cancel', { lng: lang })}
+        <Button variant="secondary" size="l" expand onClick={isEdit ? cancelSelected : handleClose}>
+          {formatMessage({ id: 'cancel' })}
         </Button>
       </div>
     </div>
@@ -117,7 +95,6 @@ export default function FavouriteForm({
 
 FavouriteForm.propTypes = {
   isEdit: PropTypes.bool.isRequired,
-  lang: PropTypes.string.isRequired,
   saveFavourite: PropTypes.func.isRequired,
   cancelSelected: PropTypes.func.isRequired,
   handleClose: PropTypes.func.isRequired,

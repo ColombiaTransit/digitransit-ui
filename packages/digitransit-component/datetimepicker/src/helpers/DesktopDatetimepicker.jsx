@@ -1,13 +1,11 @@
 import PropTypes from 'prop-types';
 import { useState, useEffect } from 'react';
 import { DateTime, Settings } from 'luxon';
-import { useTranslation } from 'react-i18next';
+import { useIntl } from 'react-intl';
 import Select from 'react-select';
 import cx from 'classnames';
 import { parseTypedTime, validateInput, getTs } from './utils';
-import styles from './styles.scss';
-
-const DEFAULT_TRANSLATION_SETTINGS = { lng: 'fi' };
+import styles from './styles.module.scss';
 
 /**
  * Component to display a date or time input on desktop.
@@ -45,10 +43,9 @@ export default function DesktopDatetimepicker({
   disableTyping = false,
   timeZone = 'Europe/Helsinki',
   datePicker = false,
-  translationSettings = DEFAULT_TRANSLATION_SETTINGS,
 }) {
   Settings.defaultZone = timeZone;
-  const [t] = useTranslation();
+  const { formatMessage } = useIntl();
   const [displayValue, changeDisplayValue] = useState(getDisplay(value));
   const [typing, setTyping] = useState(false);
   const [showAllOptions, setShowAllOptions] = useState(true);
@@ -123,11 +120,9 @@ export default function DesktopDatetimepicker({
     const hour = input.length <= 2 ? input : input.split(':')[0];
     const isValidHour = /^([0-1]?[0-9]|2[0-3])$/.test(hour);
     const comp = hour.length === 1 ? '0'.concat(input) : input;
-    return isValidHour
-      ? option.label.split(':')[0] === comp.split(':')[0]
-      : true;
+    return isValidHour ? option.label.split(':')[0] === comp.split(':')[0] : true;
   };
-  const ariaError = t('invalid-input', translationSettings);
+  const ariaError = formatMessage({ id: 'invalid-input' });
   return (
     <label className={styles['combobox-container']} htmlFor={inputId}>
       <span className={styles['sr-only']} id={labelId}>
@@ -189,9 +184,7 @@ export default function DesktopDatetimepicker({
           }
           handleTimestamp(time.value);
         }}
-        components={{
-          IndicatorsContainer: () => null,
-        }}
+        components={{ IndicatorsContainer: () => null }}
         className={cx(
           styles['datetimepicker-select-container'],
           invalidInput ? 'datetimepicker-invalid-input' : '',
@@ -208,8 +201,7 @@ export default function DesktopDatetimepicker({
             return true;
           }
           const completeInput =
-            input.length === 5 ||
-            (input.length === 4 && input.split(':')[0].length === 1);
+            input.length === 5 || (input.length === 4 && input.split(':')[0].length === 1);
           const isMod15 = option.label.split(':')[1] % 15 === 0;
           const minuteInput = input.split(':')[1]?.length === 1;
 
@@ -234,9 +226,7 @@ export default function DesktopDatetimepicker({
             }
           }
           if (completeInput && !showAllOptions) {
-            return input.length === 4
-              ? '0'.concat(input) === option.label
-              : input === option.label;
+            return input.length === 4 ? '0'.concat(input) === option.label : input === option.label;
           }
           if (isMod15) {
             return filterOptions(option, input);
@@ -289,5 +279,4 @@ DesktopDatetimepicker.propTypes = {
   disableTyping: PropTypes.bool,
   timeZone: PropTypes.string,
   datePicker: PropTypes.bool,
-  translationSettings: PropTypes.shape({ lng: PropTypes.string.isRequired }),
 };

@@ -1,10 +1,10 @@
 import PropTypes from 'prop-types';
-import { useState, useEffect } from 'react';
-import { I18nextProvider } from 'react-i18next';
+import { useEffect, useState } from 'react';
+import { IntlProvider } from 'react-intl';
 import { Settings, DateTime } from 'luxon';
 import debounce from 'lodash/debounce';
 import Datetimepicker from './helpers/Datetimepicker';
-import i18n from './helpers/i18n';
+import translations from './helpers/translations';
 
 /**
  * This component renders an input to choose a date and time. Renders separate input fields for date and time selection. Values for timestamp and arriveBy correspond to Digitransit query params time and arriveBy. This component will display a native date input on mobile and a custom one for desktop. Mobile detection is done by parsing user agent.
@@ -28,6 +28,7 @@ import i18n from './helpers/i18n';
  * @param {function} props.onOpen                   Determine what to do when timepicker is open. Optional. no default implementation.
  * @param {function} props.onClose                  Determine what to do when timepicker is closed. Optional. no default implementation.
  * @param {function} props.openPicker               Determine if timepicker should be open in intial render. Optional. Default is undefined.
+ * @param {boolean} props.showUpdateInstructions    Add a hidden instruction that changing the time triggers a new search. Use only where a time change really starts a search. Optional. Default is false.
  * @example
  * <Datetimepicker
  *   realtime={true}
@@ -61,6 +62,7 @@ export default function DatetimepickerStateContainer({
   onOpen,
   onClose,
   openPicker,
+  showUpdateInstructions = false,
 }) {
   Settings.defaultLocale = lang;
   Settings.defaultZone = timeZone;
@@ -86,19 +88,14 @@ export default function DatetimepickerStateContainer({
       }
     }
     if (!initialArriveBy === (departureOrArrival === 'arrival')) {
-      changeDepartureOrArrival(
-        initialArriveBy === true ? 'arrival' : 'departure',
-      );
+      changeDepartureOrArrival(initialArriveBy === true ? 'arrival' : 'departure');
     }
   }, [initialTimestamp, initialArriveBy]);
 
   const timeChanged = debounce(newTime => {
     if (newTime === null) {
       changeTimestampState(DateTime.now().toMillis());
-      onTimeChange(
-        DateTime.now().toUnixInteger(),
-        departureOrArrival === 'arrival',
-      );
+      onTimeChange(DateTime.now().toUnixInteger(), departureOrArrival === 'arrival');
       return;
     }
     changeTimestampState(newTime);
@@ -108,10 +105,7 @@ export default function DatetimepickerStateContainer({
   const dateChanged = debounce(newDate => {
     if (newDate === null) {
       changeTimestampState(DateTime.now().toMillis());
-      onDateChange(
-        DateTime.now().toUnixInteger(),
-        departureOrArrival === 'arrival',
-      );
+      onDateChange(DateTime.now().toUnixInteger(), departureOrArrival === 'arrival');
       return;
     }
     changeTimestampState(newDate);
@@ -167,7 +161,7 @@ export default function DatetimepickerStateContainer({
   };
 
   return (
-    <I18nextProvider i18n={i18n}>
+    <IntlProvider locale={lang} messages={translations[lang]}>
       <Datetimepicker
         timestamp={timestamp}
         onTimeChange={timeChanged}
@@ -178,7 +172,6 @@ export default function DatetimepickerStateContainer({
         onArrivalClick={arrivalClicked}
         embedWhenClosed={embedWhenClosed}
         embedWhenOpen={embedWhenOpen}
-        lang={lang}
         color={color}
         timeZone={timeZone}
         onModalSubmit={onModalSubmit}
@@ -186,8 +179,9 @@ export default function DatetimepickerStateContainer({
         onOpen={onOpen}
         onClose={onClose}
         openPicker={openPicker}
+        showUpdateInstructions={showUpdateInstructions}
       />
-    </I18nextProvider>
+    </IntlProvider>
   );
 }
 
@@ -209,4 +203,5 @@ DatetimepickerStateContainer.propTypes = {
   onOpen: PropTypes.func,
   onClose: PropTypes.func,
   openPicker: PropTypes.bool,
+  showUpdateInstructions: PropTypes.bool,
 };
