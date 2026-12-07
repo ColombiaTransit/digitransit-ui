@@ -31,6 +31,9 @@ const PRIMARY = '#dc0451';
 
 export default {
   CONFIG,
+  // Long searches across the country need more time; OTP's apiProcessingTimeout is 20 s.
+  // Number(): an env var is a string, and the client adds 1000 ms to this value.
+  OTPTimeout: Number(process.env.OTP_TIMEOUT) || 20000,
 
   URL: {
     OTP: OTP_URL,
