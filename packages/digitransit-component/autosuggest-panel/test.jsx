@@ -70,6 +70,22 @@ describe('Testing @digitransit-component/digitransit-component-autosuggest-panel
     expect(destination.value).toBe('Myyrmäki, Vantaa');
   });
 
+  it('updates translated controls when the language changes', () => {
+    const view = renderPanel({ showViapointControl: true });
+    expect(screen.getByRole('button', { name: 'Add via point' })).toBeTruthy();
+
+    view.rerender(
+      <DTAutosuggestPanel
+        appElement="#app"
+        searchContext={searchContext}
+        onSelect={() => {}}
+        lang="sv"
+        showViapointControl
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Lägg till viapunkt' })).toBeTruthy();
+  });
+
   it('lets the user type into the destination field without crashing', async () => {
     renderPanel();
     const [, destination] = screen.getAllByRole('combobox');
@@ -101,9 +117,7 @@ describe('Testing @digitransit-component/digitransit-component-autosuggest-panel
         updateViaPoints,
       });
 
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Remove via point 1' }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Remove via point 1' }));
 
       expect(updateViaPoints).toHaveBeenCalledWith([]);
     });
@@ -113,15 +127,10 @@ describe('Testing @digitransit-component/digitransit-component-autosuggest-panel
       const viaPoints = [viaPoint, { ...viaPoint, address: 'Pasila' }];
       renderPanel({ showSwapControl: true, viaPoints, swapOrder });
 
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Reverse origin and destination' }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Reverse origin and destination' }));
 
       expect(swapOrder).toHaveBeenCalledOnce();
-      expect(viaPoints.map(vp => vp.address)).toEqual([
-        'Pasila',
-        'Kamppi, Helsinki',
-      ]);
+      expect(viaPoints.map(vp => vp.address)).toEqual(['Pasila', 'Kamppi, Helsinki']);
     });
   });
 });

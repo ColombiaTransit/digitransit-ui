@@ -1,20 +1,20 @@
 import PropTypes from 'prop-types';
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useRef, useState } from 'react';
+import { IntlProvider, useIntl } from 'react-intl';
 import { defaultColors } from '@digitransit-component/digitransit-component-icon';
 import AllModesModal from './AllModesModal';
 import ModeButton from './ModeButton';
-import styles from './styles.scss';
+import styles from './styles.module.scss';
 import useModesWithAlerts from './useModesWithAlerts';
 import { VALID_NEAR_YOU_MODES, getModeUrl } from './utils';
+import translations from './translations';
 
 const MAX_VISIBLE_MODES = 7;
 const MORE = 'more';
 
-export default function NearStopsAndRoutes({
+function NearStopsAndRoutesContent({
   horizontal = true,
   modeArray,
-  language = 'fi',
   title,
   alertsContext,
   origin,
@@ -26,40 +26,39 @@ export default function NearStopsAndRoutes({
   loading = true,
 }) {
   const [modalOpen, setModalOpen] = useState(false);
-  const [t] = useTranslation();
+  const moreRef = useRef(null);
+  const wasOpen = useRef(false);
+
+  // The dialog has no trigger element, so return focus to the "more" link after it closes.
+  useEffect(() => {
+    if (wasOpen.current && !modalOpen) {
+      setTimeout(() => moreRef.current?.focus(), 0);
+    }
+    wasOpen.current = modalOpen;
+  }, [modalOpen]);
+  const { formatMessage, locale } = useIntl();
   const modesWithAlerts = useModesWithAlerts(alertsContext);
 
   const modes = modeArray.filter(mode => VALID_NEAR_YOU_MODES.includes(mode));
   const useModal = horizontal && modes.length > MAX_VISIBLE_MODES;
-  const visibleModes = useModal
-    ? [...modes.slice(0, MAX_VISIBLE_MODES - 1), MORE]
-    : modes;
+  const visibleModes = useModal ? [...modes.slice(0, MAX_VISIBLE_MODES - 1), MORE] : modes;
 
   const renderButton = (mode, inModal) => (
     <ModeButton
       key={mode}
       mode={mode}
-      language={language}
       modeSet={modeSet}
       colors={colors}
       withAlert={modesWithAlerts.includes(mode.toUpperCase())}
       loading={loading}
       horizontal={horizontal}
       inModal={inModal}
+      linkRef={mode === MORE ? moreRef : undefined}
       onActivate={
         mode === MORE
           ? () => setModalOpen(true)
           : e =>
-              onClick(
-                getModeUrl({
-                  urlPrefix,
-                  language,
-                  omitLanguageUrl,
-                  origin,
-                  mode,
-                }),
-                e,
-              )
+              onClick(getModeUrl({ urlPrefix, language: locale, omitLanguageUrl, origin, mode }), e)
       }
     />
   );
@@ -67,11 +66,7 @@ export default function NearStopsAndRoutes({
   return (
     <div className={styles['near-you-container']}>
       {useModal && (
-        <AllModesModal
-          language={language}
-          modalOpen={modalOpen}
-          closeModal={() => setModalOpen(false)}
-        >
+        <AllModesModal modalOpen={modalOpen} closeModal={() => setModalOpen(false)}>
           {modes.map((mode, i) => (
             <div key={mode}>
               {renderButton(mode, true)}
@@ -81,7 +76,7 @@ export default function NearStopsAndRoutes({
         </AllModesModal>
       )}
       <h2 className={styles['near-you-title']}>
-        {title?.[language] || t('title', { lng: language })}
+        {title?.[locale] || formatMessage({ id: 'title' })}
       </h2>
       <div
         className={
@@ -96,11 +91,10 @@ export default function NearStopsAndRoutes({
   );
 }
 
-NearStopsAndRoutes.propTypes = {
+const nearStopsAndRoutesContentPropTypes = {
   loading: PropTypes.bool,
   modeArray: PropTypes.arrayOf(PropTypes.string).isRequired,
   title: PropTypes.objectOf(PropTypes.string),
-  language: PropTypes.string,
   horizontal: PropTypes.bool,
   alertsContext: PropTypes.shape({
     getModesWithAlerts: PropTypes.func,
@@ -117,4 +111,19 @@ NearStopsAndRoutes.propTypes = {
   modeSet: PropTypes.string,
   urlPrefix: PropTypes.string.isRequired,
   omitLanguageUrl: PropTypes.bool,
+};
+
+NearStopsAndRoutesContent.propTypes = nearStopsAndRoutesContentPropTypes;
+
+export default function NearStopsAndRoutes({ language = 'fi', ...props }) {
+  return (
+    <IntlProvider locale={language} messages={translations[language]}>
+      <NearStopsAndRoutesContent {...props} />
+    </IntlProvider>
+  );
+}
+
+NearStopsAndRoutes.propTypes = {
+  ...nearStopsAndRoutesContentPropTypes,
+  language: PropTypes.string,
 };

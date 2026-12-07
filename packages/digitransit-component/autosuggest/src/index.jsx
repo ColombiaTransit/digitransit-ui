@@ -1,20 +1,14 @@
-/* eslint-disable import/no-extraneous-dependencies */
 import PropTypes from 'prop-types';
-import { useEffect, useCallback, useMemo, useRef, useReducer } from 'react';
-import { I18nextProvider, useTranslation } from 'react-i18next';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { IntlProvider, useIntl } from 'react-intl';
 import cx from 'classnames';
 import { executeSearch } from '@digitransit-search-util/digitransit-search-util-execute-search-immediate';
 import { useCombobox } from 'downshift';
-import Icon, {
-  defaultColors,
-} from '@digitransit-component/digitransit-component-icon';
-import i18n from './utils/i18n';
-import styles from './components/styles.scss';
-import {
-  getSuggestionValue,
-  scrollItemIntoView,
-  suggestionAsAriaContent,
-} from './utils/utils';
+import { STOP_STATUS } from '@digitransit-component/digitransit-component-suggestion-item';
+import Icon, { defaultColors } from '@digitransit-component/digitransit-component-icon';
+import translations from './utils/translations';
+import styles from './components/styles.module.scss';
+import { getSuggestionValue, scrollItemIntoView, suggestionAsAriaContent } from './utils/utils';
 import MobileView from './components/MobileView';
 import { Input } from './components/Input';
 import { Suggestions } from './components/Suggestions';
@@ -34,50 +28,46 @@ const DEFAULT_REF_POINT = {};
 const getAriaProps = ({
   id,
   ariaLabel,
-  lng,
-  t,
+  externalLabelId,
+  formatMessage,
   isMobile,
   suggestions,
   value,
   required,
+  movesFocusOnSelect,
 }) => {
   const ariaBarId = id.replace('searchfield-', '');
   const SearchBarId =
-    ariaLabel || t(ariaBarId, { lng }).replace('searchfield-', '').concat('.'); // Full stop makes screen reader speech clearer.
-  const ariaRequiredText = required ? `${t('required', { lng })}.` : '';
+    ariaLabel ||
+    (externalLabelId
+      ? ''
+      : formatMessage({ id: ariaBarId }).replace('searchfield-', '').concat('.')); // Full stop makes screen reader speech clearer.
+  const ariaRequiredText = required ? `${formatMessage({ id: 'required' })}.` : '';
   const ariaLabelInstructions = isMobile
-    ? t('search-autosuggest-label-instructions-mobile', { lng })
-    : t('search-autosuggest-label-instructions-desktop', { lng });
-  const movingToDestinationFieldText =
-    id === 'origin'
-      ? t('search-autosuggest-label-move-to-destination', { lng })
-      : '';
-  const ariaLabelText = ariaLabelInstructions
-    .concat(' ')
-    .concat(movingToDestinationFieldText);
+    ? formatMessage({ id: 'search-autosuggest-label-instructions-mobile' })
+    : formatMessage({ id: 'search-autosuggest-label-instructions-desktop' });
+  const movingToDestinationFieldText = movesFocusOnSelect
+    ? formatMessage({ id: 'search-autosuggest-label-move-to-destination' })
+    : '';
+  const ariaLabelText = ariaLabelInstructions.concat(' ').concat(movingToDestinationFieldText);
 
-  const ariaSuggestionLen = t('search-autosuggest-len', {
-    count: suggestions.length,
-    lng,
-  });
+  const ariaSuggestionLen = formatMessage(
+    { id: 'search-autosuggest-len' },
+    { count: suggestions.length },
+  );
 
   const ariaCurrentSuggestion =
-    suggestionAsAriaContent({ suggestions, t, lng }) || value
-      ? t('search-current-suggestion', {
-          lng,
-          selection:
-            suggestionAsAriaContent({ suggestions, t, lng }).toLowerCase() ||
-            value,
-        })
+    suggestionAsAriaContent({ suggestions, formatMessage }) || value
+      ? formatMessage(
+          { id: 'search-current-suggestion' },
+          {
+            selection:
+              suggestionAsAriaContent({ suggestions, formatMessage }).toLowerCase() || value,
+          },
+        )
       : '';
 
-  return {
-    SearchBarId,
-    ariaRequiredText,
-    ariaLabelText,
-    ariaSuggestionLen,
-    ariaCurrentSuggestion,
-  };
+  return { SearchBarId, ariaRequiredText, ariaLabelText, ariaSuggestionLen, ariaCurrentSuggestion };
 };
 
 const positions = [
@@ -104,13 +94,7 @@ const positions = [
  * @param {string[]} props.sources
  * @returns {string[]} newTargets
  */
-const getNewTargets = ({
-  targets,
-  isLocationSearch,
-  isMobile,
-  ownPlaces,
-  sources,
-}) => {
+const getNewTargets = ({ targets, isLocationSearch, isMobile, ownPlaces, sources }) => {
   const useAll = !targets?.length;
   // Default: neither the ownPlaces nor the "explicit, non-empty targets"
   // case applies (e.g. the common "leave targets empty to search
@@ -132,11 +116,7 @@ const getNewTargets = ({
   } else if (!useAll) {
     newTargets = [...targets];
     // in desktop, favorites are accessed via sub search
-    if (
-      isLocationSearch &&
-      !isMobile &&
-      (!sources.length || sources.includes('Favourite'))
-    ) {
+    if (isLocationSearch && !isMobile && (!sources.length || sources.includes('Favourite'))) {
       newTargets.push('SelectFromOwnLocations');
     }
   }
@@ -239,6 +219,9 @@ const getNewTargets = ({
  * @property {string} [inputClassName]
  * @property {string} [translatedPlaceholder]
  * @property {boolean} [required]
+ * @property {string} [externalLabelId] id of a visible <label for={id}> that names the input
+ * @property {string} [extraDescription] text appended to the accessible description of the input
+ * @property {boolean} [movesFocusOnSelect] whether the description says that focus moves to the destination field after selecting; defaults to true for the origin field
  * @property {Object} [colors]
  * @property {string} [modeSet]
  * @property {boolean} [showScroll]
@@ -266,7 +249,6 @@ function DTAutosuggest({
   icon,
   value = '',
   onClear,
-  lang: lng = 'fi',
   getAutoSuggestIcons,
   handleViaPoints,
   focusChange,
@@ -276,6 +258,9 @@ function DTAutosuggest({
   inputClassName = '',
   translatedPlaceholder,
   required = false,
+  externalLabelId,
+  extraDescription = '',
+  movesFocusOnSelect = id === 'origin',
   ariaLabel,
   colors = defaultColors,
   modeSet,
@@ -290,7 +275,7 @@ function DTAutosuggest({
   pathOpts = DEFAULT_PATH_OPTS,
   refPoint = DEFAULT_REF_POINT,
 }) {
-  const [t] = useTranslation();
+  const { formatMessage } = useIntl();
   const initialState = {
     suggestions: [],
     loading: false,
@@ -336,11 +321,7 @@ function DTAutosuggest({
     // remove  location favourites in desktop search (collection item replaces it in target array)
     const newSources = state.sources
       ? state.sources.filter(
-          s =>
-            !isLocationSearch ||
-            !s === 'Favourite' ||
-            state.showOwnPlaces ||
-            isMobile,
+          s => !isLocationSearch || !s === 'Favourite' || state.showOwnPlaces || isMobile,
         )
       : state.sources;
     searchIdRef.current += 1;
@@ -352,18 +333,13 @@ function DTAutosuggest({
       searchContext,
       filterResults,
       geocodingSize,
-      {
-        input: state.value || '',
-      },
+      { input: state.value || '' },
       searchResult => {
         if (searchId !== searchIdRef.current) {
           return;
         }
         if (searchResult == null) {
-          dispatch({
-            type: 'FETCH_SUGGESTIONS',
-            loading: true,
-          });
+          dispatch({ type: 'FETCH_SUGGESTIONS', loading: true });
           return;
         }
 
@@ -371,8 +347,7 @@ function DTAutosuggest({
           .filter(
             suggestion =>
               suggestion.type !== 'FutureRoute' ||
-              (suggestion.type === 'FutureRoute' &&
-                suggestion.properties.time > Date.now() / 1000),
+              (suggestion.type === 'FutureRoute' && suggestion.properties.time > Date.now() / 1000),
           )
           .map(suggestion => {
             if (
@@ -382,20 +357,15 @@ function DTAutosuggest({
               suggestion.type === 'back'
             ) {
               const translatedSuggestion = { ...suggestion };
-              translatedSuggestion.properties.labelId = t(
-                suggestion.properties.labelId,
-                { lng },
-              );
+              translatedSuggestion.properties.labelId = formatMessage({
+                id: suggestion.properties.labelId,
+              });
               return translatedSuggestion;
             }
             return suggestion;
           });
 
-        dispatch({
-          type: 'FETCH_SUGGESTIONS',
-          loading: false,
-          suggestions: newSuggestions,
-        });
+        dispatch({ type: 'FETCH_SUGGESTIONS', loading: false, suggestions: newSuggestions });
       },
       pathOpts,
       refPoint,
@@ -410,10 +380,10 @@ function DTAutosuggest({
     filterResults,
     geocodingSize,
     isMobile,
-    lng,
     pathOpts,
     refPoint,
     id,
+    formatMessage,
   ]);
 
   const selectSuggestion = useCallback(
@@ -455,12 +425,7 @@ function DTAutosuggest({
       return;
     }
     if (selectedItem.type === 'back') {
-      dispatch({
-        type: 'SET_SOURCES',
-        sources,
-        showOwnPlaces: false,
-        pendingSelection: null,
-      });
+      dispatch({ type: 'SET_SOURCES', sources, showOwnPlaces: false, pendingSelection: null });
       return;
     }
     selectSuggestion(selectedItem, changes.highlightedIndex);
@@ -469,7 +434,6 @@ function DTAutosuggest({
   const {
     isOpen,
     highlightedIndex,
-    getLabelProps,
     getMenuProps,
     getInputProps,
     getItemProps,
@@ -518,10 +482,7 @@ function DTAutosuggest({
             if (positions.includes(value)) {
               return { ...changes, inputValue: '', isOpen: true };
             }
-            return {
-              ...changes,
-              isOpen: true,
-            };
+            return { ...changes, isOpen: true };
           }
           case useCombobox.stateChangeTypes.InputBlur: {
             if (changes.selectedItem) {
@@ -534,10 +495,7 @@ function DTAutosuggest({
             return changes;
           }
           case useCombobox.stateChangeTypes.InputKeyDownEscape: {
-            return {
-              ...changes,
-              inputValue: '',
-            };
+            return { ...changes, inputValue: '' };
           }
           default: {
             return changes;
@@ -558,16 +516,9 @@ function DTAutosuggest({
     },
   });
   const inputOnBlur = () => {
-    dispatch({
-      isMobile,
-      value: !isMobile && value,
-      type: 'INPUT_BLUR',
-    });
+    dispatch({ isMobile, value: !isMobile && value, type: 'INPUT_BLUR' });
     if (!isMobile) {
-      dispatch({
-        type: 'RESET',
-        initialState,
-      });
+      dispatch({ type: 'RESET', initialState });
     }
   };
 
@@ -592,10 +543,7 @@ function DTAutosuggest({
     // Don't search when the search field (state.value) contains position strings that were given as a prop (value),
     // because they are UI labels not real search terms. Fetching suggestions with them caused a quickly flashing set of
     // irrelevant results, e.g. 'Käytä nykyistä sijaintia' -> 'City-käytävä'.
-    if (
-      (isOpen || state.renderMobile) &&
-      !(state.value === value && positions.includes(value))
-    ) {
+    if ((isOpen || state.renderMobile) && !(state.value === value && positions.includes(value))) {
       fetchSuggestions(state.value);
     }
   }, [isOpen, state.renderMobile, state.value, fetchSuggestions]);
@@ -613,17 +561,22 @@ function DTAutosuggest({
     () => ({
       loading: state.loading,
       isMobile,
-      ariaFavouriteString: t('favourite', { lng }),
+      ariaFavouriteString: formatMessage({ id: 'favourite' }),
       getAutoSuggestIcons,
       colors,
       modeSet,
       showStopStatusMarkers: !!searchContext.showStopStatusMarkers,
+      stopStatusLabels: {
+        [STOP_STATUS.OUT_OF_SERVICE]: formatMessage({ id: 'stop-status-out-of-service' }),
+        [STOP_STATUS.NO_SERVICE_TODAY]: formatMessage({ id: 'stop-status-no-service-today' }),
+        [STOP_STATUS.ALERT]: formatMessage({ id: 'stop-status-alert' }),
+        [STOP_STATUS.INFO]: formatMessage({ id: 'stop-status-info' }),
+      },
     }),
     [
       state.loading,
       isMobile,
-      t,
-      lng,
+      formatMessage,
       getAutoSuggestIcons,
       colors,
       modeSet,
@@ -631,21 +584,27 @@ function DTAutosuggest({
     ],
   );
 
-  const {
-    ariaCurrentSuggestion,
-    ariaRequiredText,
-    SearchBarId,
-    ariaLabelText,
-  } = getAriaProps({
+  const { ariaCurrentSuggestion, ariaRequiredText, SearchBarId, ariaLabelText } = getAriaProps({
     id,
-    lng,
-    t,
+    externalLabelId,
+    formatMessage,
     isMobile,
     ariaLabel,
     suggestions: state.suggestions,
     value: state.value,
     required,
+    movesFocusOnSelect,
   });
+
+  // Stable name that contains the visible placeholder text, so voice control can target the field.
+  // An external <label for={id}> takes its place when externalLabelId is given.
+  const visiblePlaceholder = translatedPlaceholder || formatMessage({ id: placeholder });
+  const accessibleName = externalLabelId
+    ? undefined
+    : ariaRequiredText
+        .concat(' ')
+        .concat(ariaLabel || visiblePlaceholder)
+        .trim();
 
   const mobileClearOldSearches = () => {
     const { clearOldSearches, clearFutureRoutes } = searchContext;
@@ -664,31 +623,32 @@ function DTAutosuggest({
     }
   }, [state.renderMobile, isOpen]);
 
+  // The input is hidden while the mobile modal is open, so focus is lost on close.
+  const restoreFocusAfterModal = () => {
+    const { activeElement } = document;
+    if (!activeElement || activeElement === document.body) {
+      inputRef.current?.focus?.();
+    }
+  };
+
   // Downshift keeps highlightedIndex when the suggestions change, and the
   // menu is hidden on mobile, so the highlighted item may not be shown.
-  const activeItemHidden =
-    isMobile || highlightedIndex >= state.suggestions.length;
+  const activeItemHidden = isMobile || highlightedIndex >= state.suggestions.length;
   const getComboboxInputProps = props =>
-    getInputProps({
-      ...props,
-      ...(activeItemHidden && { 'aria-activedescendant': undefined }),
-    });
+    getInputProps({ ...props, ...(activeItemHidden && { 'aria-activedescendant': undefined }) });
 
   return (
     <>
       {isMobile && (
         <MobileView
-          placeholder={t(placeholder, { lng })}
+          placeholder={formatMessage({ id: placeholder })}
           clearOldSearches={mobileClearOldSearches}
           appElement={appElement}
-          mobileLabel={mobileLabel || t(id, { lng })}
-          ariaProps={{
-            ariaCurrentSuggestion,
-            SearchBarId,
-            ariaRequiredText,
-          }}
+          mobileLabel={mobileLabel || formatMessage({ id })}
+          ariaProps={{ ariaCurrentSuggestion, SearchBarId, ariaRequiredText }}
+          extraDescription={extraDescription}
+          onAfterClose={restoreFocusAfterModal}
           id={id}
-          lng={lng}
           onSelectedItemChange={onSelectedItemChange}
           value={state.value}
           clearInput={clearInput}
@@ -711,6 +671,7 @@ function DTAutosuggest({
         ])}
         style={{
           '--color': colors.primary,
+          '--accessible-primary-color': colors.accessiblePrimary,
           '--hover-color': colors.hover,
         }}
       >
@@ -728,26 +689,22 @@ function DTAutosuggest({
         )}
         <Input
           inputClassName={inputClassName}
-          ariaLabel={ariaCurrentSuggestion
+          ariaLabel={accessibleName}
+          ariaDescription={formatMessage({ id: 'search-autosuggest-label' })
             .concat(' ')
-            .concat(ariaRequiredText)
+            .concat(ariaLabelText)
             .concat(' ')
-            .concat(SearchBarId)
-            .concat(' ')
-            .concat(t('search-autosuggest-label', { lng }))
-            .concat(' ')
-            .concat(ariaLabelText)}
+            .concat(extraDescription)
+            .trim()}
           id={id}
-          lng={lng}
           getInputProps={getComboboxInputProps}
-          getLabelProps={getLabelProps}
           selectItem={selectItem}
           value={state.value}
           clearInput={clearInput}
           inputRef={inputRef}
           styles={styles}
           clearButtonColor={colors.primary}
-          placeholder={translatedPlaceholder || t(placeholder, { lng })}
+          placeholder={visiblePlaceholder}
           required={required}
           transportMode={transportMode}
           isMobile={isMobile}
@@ -760,8 +717,9 @@ function DTAutosuggest({
           highlightedIndex={highlightedIndex}
           getItemProps={getItemProps}
           getMenuProps={getMenuProps}
+          label={accessibleName}
+          labelledBy={externalLabelId}
           suggestions={state.suggestions}
-          lng={lng}
           styles={styles}
           {...baseItemProps}
         />
@@ -770,7 +728,7 @@ function DTAutosuggest({
   );
 }
 
-DTAutosuggest.propTypes = {
+const autosuggestContentPropTypes = {
   appElement: PropTypes.string.isRequired,
   icon: PropTypes.string,
   id: PropTypes.string.isRequired,
@@ -782,7 +740,7 @@ DTAutosuggest.propTypes = {
   filterResults: PropTypes.func,
   searchContext: PropTypes.shape({
     URL_PELIAS: PropTypes.string,
-    // eslint-disable-next-line
+    // eslint-disable-next-line react/forbid-prop-types
     context: PropTypes.object,
     clearOldSearches: PropTypes.func,
     clearFutureRoutes: PropTypes.func,
@@ -796,12 +754,8 @@ DTAutosuggest.propTypes = {
   storeRef: PropTypes.func,
   handleViaPoints: PropTypes.func,
   focusChange: PropTypes.func,
-  lang: PropTypes.string,
   isMobile: PropTypes.bool,
-  pathOpts: PropTypes.shape({
-    routesPrefix: PropTypes.string,
-    stopsPrefix: PropTypes.string,
-  }),
+  pathOpts: PropTypes.shape({ routesPrefix: PropTypes.string, stopsPrefix: PropTypes.string }),
   mobileLabel: PropTypes.string,
   refPoint: PropTypes.shape({
     address: PropTypes.string,
@@ -812,15 +766,22 @@ DTAutosuggest.propTypes = {
   colors: PropTypes.objectOf(PropTypes.string),
   getAutoSuggestIcons: PropTypes.objectOf(PropTypes.func),
   required: PropTypes.bool,
+  externalLabelId: PropTypes.string,
+  extraDescription: PropTypes.string,
+  movesFocusOnSelect: PropTypes.bool,
   modeSet: PropTypes.string,
   showScroll: PropTypes.bool,
   isEmbedded: PropTypes.bool,
 };
 
-export default props => {
+DTAutosuggest.propTypes = autosuggestContentPropTypes;
+
+export default function Autosuggest({ lang = 'fi', ...props }) {
   return (
-    <I18nextProvider i18n={i18n}>
+    <IntlProvider locale={lang} messages={translations[lang]}>
       <DTAutosuggest {...props} />
-    </I18nextProvider>
+    </IntlProvider>
   );
-};
+}
+
+Autosuggest.propTypes = { ...autosuggestContentPropTypes, lang: PropTypes.string };

@@ -2,6 +2,7 @@ import path from 'path';
 import { createRequire } from 'module';
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
+import babel, { defineRolldownBabelPreset } from '@rolldown/plugin-babel';
 
 const require = createRequire(import.meta.url);
 
@@ -61,11 +62,24 @@ const hslFiCjsInteropPlugin = () => ({
   },
 });
 
-// Run by the `server` project below instead of the `app` project.
-const serverTestFiles = [
-  'test/unit/server/**/*.test.js',
-  'test/unit/utils/server/**/*.test.js',
-];
+/**
+ * Compiles Relay `graphql` tagged templates, which Oxc can't, with Babel's
+ * relay plugin. Only files containing one go through Babel.
+ *
+ * @returns {Promise<import('vite').Plugin>}
+ */
+const relayPlugin = () =>
+  babel({
+    presets: [
+      defineRolldownBabelPreset({
+        preset: { plugins: ['relay'] },
+        rolldown: { filter: { code: /graphql`/ } },
+      }),
+    ],
+  });
+
+// Run by the `server` project below instead of the `client` project.
+const serverTestFiles = ['test/unit/server/**/*.test.js'];
 
 const nodeProject = name => ({
   test: {
@@ -83,16 +97,10 @@ export default {
   test: {
     projects: [
       {
-        // The main app suite (test/unit/**, minus the server tests).
+        // The client suite (test/unit/**, minus the server tests).
         plugins: [
-          react({
-            // babel.config.cjs only adds the `relay` plugin on top of
-            // preset-env/preset-react (compiles `graphql`` tagged templates)
-            // - everything else plugin-react already handles by default.
-            babel: {
-              plugins: ['relay'],
-            },
-          }),
+          react(),
+          relayPlugin(),
           // Stub global stylesheets instead of letting Vite compile Sass.
           // Vitest stubs `.module.scss` itself, with real class names.
           {
@@ -108,7 +116,7 @@ export default {
           hslFiCjsInteropPlugin(),
         ],
         test: {
-          name: 'app',
+          name: 'client',
           root: import.meta.dirname,
           environment: 'jsdom',
           // Makes describe/it/expect/vi available without per-file imports.
@@ -121,13 +129,14 @@ export default {
           // not leave global state behind, and must stub modules with
           // vi.spyOn() rather than per-file vi.mock() (see docs/Tests.md).
           isolate: false,
+          // Heavy component tests, such as IndexPage's axe check, can take
+          // longer than 5 s when Vitest's default worker count shares the
+          // CPU of a machine with many threads.
+          testTimeout: 10_000,
           // Restores vi.spyOn() stubs, including those on this repo's own ESM
           // exports, before each test.
           restoreMocks: true,
-          setupFiles: [
-            './test/unit/helpers/vitest.setup.js',
-            '@digitransit-ui/test-utils/setup',
-          ],
+          setupFiles: ['./test/unit/helpers/vitest.setup.js', '@digitransit-ui/test-utils/setup'],
           // @hsl-fi/*, @radix-ui/* (under @hsl-fi/dialog|form|notifications|
           // overlays|site-header), and @floating-ui/* (under
           // @radix-ui/react-popper) are normally externalized (resolved via
@@ -136,11 +145,7 @@ export default {
           // `exports` map, so force these through Vite's own resolver
           // instead. (Not inlining node_modules blanket: other deps, e.g.
           // `uuid`, break under Vite's CJS/ESM interop when inlined.)
-          server: {
-            deps: {
-              inline: [/node_modules\/(@hsl-fi|@radix-ui|@floating-ui)\//],
-            },
-          },
+          server: { deps: { inline: [/node_modules\/(@hsl-fi|@radix-ui|@floating-ui)\//] } },
           // Caches transformed modules under node_modules/.vitest-cache to
           // speed up reruns; rides along with CI's whole-node_modules cache.
           fsModuleCache: true,
@@ -152,8 +157,8 @@ export default {
         },
       },
       {
-        // Server-side tests (server/** and utils/server/**), run in plain
-        // Node rather than jsdom and without the app project's React/Relay
+        // Server-side tests (src/server/**), run in plain
+        // Node rather than jsdom and without the client project's React/Relay
         // setup file - they exercise native-ESM Node code only. Isolated per
         // file (Vitest's default), since several server modules keep
         // module-level state or read process.env at import time.
@@ -173,12 +178,8 @@ export default {
         },
       },
       {
-        // Sibling `@digitransit-component/*` imports resolve via
-        // node_modules to each package's built lib/index.cjs, a Rollup UMD
-        // bundle Vite doesn't auto-unwrap correctly (resolves to the whole
-        // exports object, not the default export). Alias every sibling
-        // specifier to that package's raw src/index.js instead, consistent
-        // with this project testing raw source rather than built output.
+        // Tests run against raw source, so sibling `@digitransit-component/*`
+        // imports are aliased to their src/index instead of the built lib/.
         resolve: {
           alias: [
             {
@@ -190,37 +191,11 @@ export default {
             },
           ],
         },
-        // @vitejs/plugin-react already handles JSX; the only thing missing
-        // versus Rollup's build is SVGR, needed for
-        // digitransit-component-icon's raw .svg imports.
+        // SVGR is needed for digitransit-component-icon's raw .svg imports.
         plugins: [
-          svgr({
-            include: '**/*.svg',
-            svgrOptions: { svgo: false, ref: false, titleProp: false },
-          }),
+          svgr({ include: '**/*.svg', svgrOptions: { svgo: false, ref: false, titleProp: false } }),
           react(),
           hslFiCjsInteropPlugin(),
-          // rollup.config.js's postcss plugin treats every .scss import as
-          // a CSS module. Vitest's built-in CSS handling (`css: false`
-          // below) only does that for `.module.<ext>` files, otherwise
-          // stubbing to a plain string - stub every .scss import as an
-          // object here instead (`order: 'post'` wins over Vitest's own
-          // post-transform).
-          {
-            name: 'digitransit-component:css-module-stub',
-            enforce: 'post',
-            transform: {
-              order: 'post',
-              handler(_code, id) {
-                if (!/\.s?css$/.test(id)) {
-                  return undefined;
-                }
-                return {
-                  code: 'export default new Proxy(Object.create(null), { get: (_, prop) => prop });',
-                };
-              },
-            },
-          },
         ],
         test: {
           name: 'digitransit-component',
@@ -233,9 +208,7 @@ export default {
           css: false,
           // @hsl-fi/modal (react-modal) needs a real DOM node matching its
           // appElement selector for react-modal's aria-hider.
-          environmentOptions: {
-            jsdom: { html: '<!DOCTYPE html><div id="app"></div>' },
-          },
+          environmentOptions: { jsdom: { html: '<!DOCTYPE html><div id="app"></div>' } },
           // Makes `afterEach` a real global, which is all
           // @testing-library/react's auto-cleanup checks for - gets RTL's
           // per-test cleanup() for free.
@@ -250,11 +223,7 @@ export default {
           // resolver instead avoids that; the hsl-fi-cjs-interop plugin
           // above handles the resulting default-export unwrap for
           // @hsl-fi/modal, @hsl-fi/shimmer, and @hsl-fi/utilities.
-          server: {
-            deps: {
-              inline: [/node_modules\/(@hsl-fi|@radix-ui|@floating-ui)\//],
-            },
-          },
+          server: { deps: { inline: [/node_modules\/(@hsl-fi|@radix-ui|@floating-ui)\//] } },
           // Caches transformed modules under node_modules/.vitest-cache to
           // speed up reruns; rides along with CI's whole-node_modules cache.
           fsModuleCache: true,

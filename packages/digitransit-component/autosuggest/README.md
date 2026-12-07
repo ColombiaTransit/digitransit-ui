@@ -36,7 +36,6 @@ An autosuggest search input for finding locations, stops, stations, routes and v
     *   `props.icon`  
     *   `props.value`   (optional, default `''`)
     *   `props.onClear`  
-    *   `props.lang`   (optional, default `'fi'`)
     *   `props.getAutoSuggestIcons`  
     *   `props.handleViaPoints`  
     *   `props.focusChange`  
@@ -46,6 +45,9 @@ An autosuggest search input for finding locations, stops, stations, routes and v
     *   `props.inputClassName`   (optional, default `''`)
     *   `props.translatedPlaceholder`  
     *   `props.required`   (optional, default `false`)
+    *   `props.externalLabelId`  
+    *   `props.extraDescription`   (optional, default `''`)
+    *   `props.movesFocusOnSelect`   (optional, default `id==='origin'`)
     *   `props.ariaLabel`  
     *   `props.colors`   (optional, default `defaultColors`)
     *   `props.modeSet`  
@@ -76,6 +78,9 @@ An autosuggest search input for finding locations, stops, stations, routes and v
 *   `inputClassName` **[string][3]?** 
 *   `translatedPlaceholder` **[string][3]?** 
 *   `required` **[boolean][4]?** 
+*   `externalLabelId` **[string][3]?** id of a visible <label for={id}> that names the input
+*   `extraDescription` **[string][3]?** text appended to the accessible description of the input
+*   `movesFocusOnSelect` **[boolean][4]?** whether the description says that focus moves to the destination field after selecting; defaults to true for the origin field
 *   `colors` **[Object][1]?** 
 *   `modeSet` **[string][3]?** 
 *   `showScroll` **[boolean][4]?** 

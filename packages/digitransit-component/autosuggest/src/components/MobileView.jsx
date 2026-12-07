@@ -3,11 +3,11 @@ import PropTypes from 'prop-types';
 import ReactModal from 'react-modal';
 import DialogModal from '@digitransit-component/digitransit-component-dialog-modal';
 import Icon from '@digitransit-component/digitransit-component-icon';
-import hooks from '@hsl-fi/hooks';
-import { useTranslation } from 'react-i18next';
+import { useScrollLock } from '@hsl-fi/hooks';
+import { useIntl } from 'react-intl';
 import { useCombobox } from 'downshift';
-import mobileStyles from './MobileSearch.scss';
-import mobileNoScrollStyles from './MobileNoScroll.scss';
+import mobileStyles from './MobileSearch.module.scss';
+import mobileNoScrollStyles from './MobileNoScroll.module.scss';
 import { Suggestions } from './Suggestions';
 import { Input } from './Input';
 import {
@@ -31,12 +31,13 @@ import {
  * @property {function} clearOldSearches
  * @property {object} suggestionProps
  * @property {object} colors
- * @property {string} lng
  * @property {object} ariaProps
  * @property {string} value
  * @property {string} inputClassName
  * @property {boolean} required
  * @property {string} [mobileLabel]
+ * @property {string} [extraDescription]
+ * @property {function} [onAfterClose] called after the modal has closed
  * @property {boolean} [showScroll]
  * @property {AutosuggestState} state
  * @property {function} dispatch
@@ -55,20 +56,21 @@ export default function MobileView({
   onSelectedItemChange,
   clearOldSearches,
   suggestionProps,
-  lng,
   ariaProps,
   value,
   inputClassName,
   required,
   mobileLabel,
+  extraDescription = '',
+  onAfterClose,
   showScroll,
   state,
   dispatch,
   pendingEnterRef,
   colors,
 }) {
-  const [t] = useTranslation();
-  const { lock, unlock } = hooks.useScrollLock();
+  const { formatMessage, locale } = useIntl();
+  const { lock, unlock } = useScrollLock();
   const styles = showScroll ? mobileStyles : mobileNoScrollStyles;
   const inputId = `${id}-input`;
   const labelId = `${id}-label`;
@@ -132,10 +134,7 @@ export default function MobileView({
           }
           // select the first item if none is highlighted
           if (oldState.highlightedIndex === -1) {
-            return {
-              ...changes,
-              selectedItem: state.suggestions[0],
-            };
+            return { ...changes, selectedItem: state.suggestions[0] };
           }
           return changes;
         // allows tabbing out of input field without closing
@@ -155,25 +154,29 @@ export default function MobileView({
   getInputProps({}, { suppressRefError: true });
 
   const handleValueChange = useCallback(
-    newValue =>
-      state.renderMobile && dispatch({ type: 'INPUT_CHANGE', value: newValue }),
+    newValue => state.renderMobile && dispatch({ type: 'INPUT_CHANGE', value: newValue }),
     [state.renderMobile, dispatch],
   );
 
   const handleClearHistory = useCallback(() => setDialogOpen(true), []);
 
   const { ariaRequiredText, SearchBarId, ariaCurrentSuggestion } = ariaProps;
-  const ariaLabel = ariaRequiredText
+  const ariaDescription = ariaRequiredText
     .concat(' ')
     .concat(SearchBarId)
     .concat(' ')
-    .concat(ariaCurrentSuggestion);
+    .concat(ariaCurrentSuggestion)
+    .concat(' ')
+    .concat(extraDescription)
+    .trim();
   return (
     <ReactModal
       isOpen={state.renderMobile}
+      contentLabel={mobileLabel}
       className={styles['mobile-modal']}
       overlayClassName={styles['mobile-modal-overlay']}
       shouldReturnFocusAfterClose={false}
+      onAfterClose={onAfterClose}
       shouldCloseOnEsc
     >
       <div
@@ -198,35 +201,27 @@ export default function MobileView({
                 dispatch({ type: 'TOGGLE_MENU', isMobile: true });
               }
             }}
-            aria-label={t('cancel', { lng })}
+            aria-label={formatMessage({ id: 'cancel' })}
             tabIndex={0}
           >
             <Icon img="arrow" color={colors.primary} />
           </button>
           <span className={styles['right-column']}>
-            <span
-              className={styles['combobox-label']}
-              id={labelId}
-              {...getLabelProps()}
-            >
+            <span className={styles['combobox-label']} id={labelId} {...getLabelProps()}>
               {mobileLabel}
             </span>
             <Input
               placeholder={
-                isPOISearch(id)
-                  ? t('address-place-or-business', { lng })
-                  : placeholder
+                isPOISearch(id) ? formatMessage({ id: 'address-place-or-business' }) : placeholder
               }
               id={id}
-              lng={lng}
               value={value}
               getInputProps={getInputProps}
-              getLabelProps={getLabelProps}
               clearInput={() => clearInput(inputRef)}
-              ariaLabel={ariaLabel}
+              ariaDescription={ariaDescription}
+              hasLabel
               inputRef={inputRef}
               styles={styles}
-              renderLabel={false}
               clearButtonColor={colors.primary}
               autoFocus
               inputClassName={inputClassName}
@@ -241,7 +236,6 @@ export default function MobileView({
               highlightedIndex={highlightedIndex}
               isOpen // when mobile view is open we always want to show suggestions
               hidden={false}
-              lng={lng}
               styles={styles}
               renderClearHistoryButton
               handleClearHistory={handleClearHistory}
@@ -252,15 +246,15 @@ export default function MobileView({
         <DialogModal
           isModalOpen={isDialogOpen}
           handleClose={() => setDialogOpen(false)}
-          headerText={t('delete-old-searches-header', { lng })}
-          primaryButtonText={t('delete', { lng })}
-          secondaryButtonText={t('cancel', { lng })}
+          headerText={formatMessage({ id: 'delete-old-searches-header' })}
+          primaryButtonText={formatMessage({ id: 'delete' })}
+          secondaryButtonText={formatMessage({ id: 'cancel' })}
           primaryButtonOnClick={() => {
             clearOldSearches();
             setDialogOpen(false);
           }}
           secondaryButtonOnClick={() => setDialogOpen(false)}
-          lang={lng}
+          lang={locale}
         />
       </div>
     </ReactModal>
@@ -284,16 +278,15 @@ MobileView.propTypes = {
   inputClassName: PropTypes.string.isRequired,
   placeholder: PropTypes.string.isRequired,
   mobileLabel: PropTypes.string.isRequired,
+  extraDescription: PropTypes.string,
+  onAfterClose: PropTypes.func,
   required: PropTypes.bool.isRequired,
   showScroll: PropTypes.bool.isRequired,
-  lng: PropTypes.string.isRequired,
   state: PropTypes.shape({
     suggestions: PropTypes.arrayOf(PropTypes.shape({})).isRequired,
     renderMobile: PropTypes.bool.isRequired,
     loading: PropTypes.bool.isRequired,
   }).isRequired,
   dispatch: PropTypes.func.isRequired,
-  pendingEnterRef: PropTypes.shape({
-    current: PropTypes.bool,
-  }).isRequired,
+  pendingEnterRef: PropTypes.shape({ current: PropTypes.bool }).isRequired,
 };

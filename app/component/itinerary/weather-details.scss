@@ -1,9 +1,0 @@
-// The design-system Modal has no narrow-size variant; its sheet is up to
-// 560px wide on desktop. Narrow it down to match the old small modal size
-// for this short weather popup.
-.weather-modal-sheet {
-  @media (min-width: 500px) {
-    max-width: 335px;
-    margin: 0 auto;
-  }
-}

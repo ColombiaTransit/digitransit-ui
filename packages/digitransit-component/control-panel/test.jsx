@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import CtrlPanel from './src/index';
 
 describe('Testing @digitransit-component/digitransit-component-control-panel module', () => {
@@ -50,6 +50,37 @@ describe('Testing @digitransit-component/digitransit-component-control-panel mod
       expect(clicks).toEqual(['/en/nearyou/BUS/POS/Pasila::60.2,24.9']);
     });
 
+    it('updates translated content and navigation locale when the language changes', () => {
+      const clicks = [];
+      const view = render(
+        <CtrlPanel position="left">
+          <CtrlPanel.NearStopsAndRoutes
+            modeArray={['bus']}
+            language="en"
+            origin={{}}
+            onClick={url => clicks.push(url)}
+            urlPrefix="/nearyou"
+          />
+        </CtrlPanel>,
+      );
+      expect(screen.getByRole('heading', { name: 'Near you' })).toBeTruthy();
+
+      view.rerender(
+        <CtrlPanel position="left">
+          <CtrlPanel.NearStopsAndRoutes
+            modeArray={['bus']}
+            language="sv"
+            origin={{}}
+            onClick={url => clicks.push(url)}
+            urlPrefix="/nearyou"
+          />
+        </CtrlPanel>,
+      );
+      expect(screen.getByRole('heading', { name: 'Nära dig' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('link'));
+      expect(clicks).toEqual(['/sv/nearyou/BUS/POS']);
+    });
+
     it('works without an origin', () => {
       const clicks = [];
       render(
@@ -66,7 +97,7 @@ describe('Testing @digitransit-component/digitransit-component-control-panel mod
       expect(clicks).toEqual(['/en/nearyou/BUS/POS']);
     });
 
-    it('activates a mode link with the Enter key but ignores other keys', () => {
+    it('activates a mode link with the Enter key but ignores other keys, including Space', () => {
       const clicks = [];
       render(
         <CtrlPanel position="left">
@@ -81,6 +112,7 @@ describe('Testing @digitransit-component/digitransit-component-control-panel mod
       );
       const link = screen.getByRole('link');
       fireEvent.keyDown(link, { key: 'a' });
+      fireEvent.keyDown(link, { key: ' ' });
       expect(clicks).toEqual([]);
       fireEvent.keyDown(link, { key: 'Enter' });
       expect(clicks).toEqual(['/en/nearyou/BUS/POS']);
@@ -112,6 +144,33 @@ describe('Testing @digitransit-component/digitransit-component-control-panel mod
       fireEvent.click(screen.getAllByRole('link')[6]);
       expect(screen.getByRole('dialog')).toBeTruthy();
       expect(screen.getAllByRole('link').length).toBeGreaterThan(7);
+    });
+
+    it('returns focus to the "more" link when the dialog is closed', async () => {
+      render(
+        <CtrlPanel position="left">
+          <CtrlPanel.NearStopsAndRoutes
+            modeArray={[
+              'favorite',
+              'bus',
+              'tram',
+              'rail',
+              'subway',
+              'ferry',
+              'citybike',
+              'carpark',
+            ]}
+            language="en"
+            origin={{}}
+            onClick={() => {}}
+            urlPrefix="/nearyou"
+          />
+        </CtrlPanel>,
+      );
+      const more = screen.getAllByRole('link')[6];
+      fireEvent.click(more);
+      fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+      await waitFor(() => expect(document.activeElement).toBe(more));
     });
 
     it('shows the all-modes description in the dialog', () => {
