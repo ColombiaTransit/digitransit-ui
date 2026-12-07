@@ -36,6 +36,8 @@ export default {
 
   URL: {
     OTP: OTP_URL,
+    // English path for the menu item 'Create a route search element'
+    EMBEDDED_SEARCH_GENERATION: '/search-element',
     // config.default.js has HSL maps per language (sv, en) and configMerger
     // keeps those keys: set every language to our own map.
     MAP: {
@@ -203,12 +205,52 @@ export default {
     content: [{ name: 'about-this-service', route: '/about' }],
   },
 
+  // Sections with the same header as in config.default.js replace those; the
+  // default 'Digitransit platform' and 'Data sources' (Finnish data) are emptied,
+  // and an empty section is not shown.
   aboutThisService: {
     es: [
       {
         header: 'Acerca de este servicio',
         paragraphs: [
-          'ColombiaTransit es un planificador de viajes en transporte público para ciudades de Colombia. El servicio se basa en la plataforma Digitransit y en OpenTripPlanner, con datos GTFS de los sistemas de transporte y mapas de © colaboradores de OpenStreetMap.',
+          'ColombiaTransit es un planificador de viajes gratuito para el transporte público en Colombia. Le ayuda a encontrar cómo llegar de un lugar a otro combinando buses urbanos, sistemas BRT, metro, cables, trenes, lanchas, buses intermunicipales y vuelos nacionales, con los trayectos a pie entre ellos.',
+          'ColombiaTransit es un proyecto independiente. No es un servicio oficial de los operadores ni de las autoridades de transporte.',
+        ],
+      },
+      {
+        header: 'Cobertura',
+        paragraphs: [
+          '<strong>Sistemas urbanos:</strong> TransMilenio y SITP (Bogotá), Metro de Medellín con Metrocable, MIO (Cali), Transcaribe (Cartagena), Transmetro (Barranquilla), transporte urbano del área metropolitana de Bucaramanga, y buses urbanos de Ibagué, Montería, Pasto, Pereira, Popayán, Santa Marta, Sincelejo y Valledupar.',
+          '<strong>Otros:</strong> Funicular y Teleférico de Monserrate, Turistren, Tren de Las Flores, Auto Servicio Chía, lanchas y planchones (Montería, Barrancabermeja, El Banco, Cartagena – Isla Grande, Leticia – Puerto Nariño, Taganga – Tayrona, Tolú – Rincón – Múcura), buses intermunicipales y vuelos nacionales.',
+          'La cobertura crece con el tiempo. Si falta su ciudad o un servicio, puede que aún no tengamos datos confiables.',
+        ],
+      },
+      {
+        header: 'Horarios y exactitud',
+        paragraphs: [
+          'Las rutas sugeridas se calculan con los horarios programados y con tiempos estimados. Los horarios reales pueden variar por el tráfico, el clima, cierres o cambios del operador. Los horarios de buses intermunicipales y vuelos son aproximados.',
+          'Antes de viajar, confirme los horarios con el operador, sobre todo para viajes largos, en días festivos o de noche. ColombiaTransit no garantiza que las conexiones sugeridas se cumplan y no responde por daños que resulten de ello.',
+          'Por ahora solo hay información en tiempo real (cancelaciones) para algunos vuelos.',
+        ],
+      },
+      {
+        header: 'Fuentes de datos',
+        paragraphs: [
+          'Las rutas y horarios provienen de datos GTFS publicados por los operadores y autoridades de transporte o recopilados de información pública de horarios.',
+          'Mapas, calles, direcciones y lugares: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>. Con la búsqueda de direcciones de Photon.',
+        ],
+      },
+      {
+        header: 'Plataforma',
+        paragraphs: [
+          'ColombiaTransit usa la plataforma de código abierto <a href="https://digitransit.fi/en/" target="_blank" rel="noreferrer">Digitransit</a>, desarrollada en Finlandia por Helsinki Region Transport (HSL), Fintraffic y Waltti, y el planificador <a href="https://www.opentripplanner.org/" target="_blank" rel="noreferrer">OpenTripPlanner</a>. Nuestro código está en <a href="https://github.com/ColombiaTransit/digitransit-ui" target="_blank" rel="noreferrer">GitHub</a>.',
+        ],
+      },
+      {
+        header: 'Privacidad',
+        paragraphs: [
+          'No se necesita una cuenta. Sus lugares favoritos y búsquedas recientes se guardan solo en su navegador.',
+          'Medimos el uso del sitio de forma anónima, sin cookies, con nuestra propia instalación de Matomo. No compartimos estos datos con terceros. Las direcciones y coordenadas de sus búsquedas no se envían a las estadísticas.',
         ],
       },
     ],
@@ -216,7 +258,46 @@ export default {
       {
         header: 'About this service',
         paragraphs: [
-          'ColombiaTransit is a public transport journey planner for cities in Colombia. It is built on the Digitransit platform and OpenTripPlanner, with GTFS data of the transit systems and maps by © OpenStreetMap contributors.',
+          'ColombiaTransit is a free journey planner for public transport in Colombia. It finds how to get from one place to another by combining city buses, BRT systems, metro, cable cars, trains, boats, intercity buses and domestic flights, with the walks in between.',
+          'ColombiaTransit is an independent project. It is not an official service of the operators or the transport authorities.',
+        ],
+      },
+      { header: 'Digitransit platform', paragraphs: [] },
+      { header: 'Data sources', paragraphs: [] },
+      {
+        header: 'Coverage',
+        paragraphs: [
+          '<strong>City systems:</strong> TransMilenio and SITP (Bogotá), Metro de Medellín with Metrocable, MIO (Cali), Transcaribe (Cartagena), Transmetro (Barranquilla), urban transport of the Bucaramanga metropolitan area, and city buses in Ibagué, Montería, Pasto, Pereira, Popayán, Santa Marta, Sincelejo and Valledupar.',
+          '<strong>Other:</strong> Monserrate funicular and cable car, Turistren, Tren de Las Flores, Auto Servicio Chía, boats and river ferries (Montería, Barrancabermeja, El Banco, Cartagena – Isla Grande, Leticia – Puerto Nariño, Taganga – Tayrona, Tolú – Rincón – Múcura), intercity buses and domestic flights.',
+          'Coverage grows over time. If your city or a service is missing, we may not have reliable data for it yet.',
+        ],
+      },
+      {
+        header: 'Timetables and accuracy',
+        paragraphs: [
+          'Journeys are planned with scheduled timetables and estimated times. Actual times can differ because of traffic, weather, closures or changes by the operator. Intercity bus and flight times are approximate.',
+          'Check the times with the operator before you travel, especially for long journeys, on public holidays or at night. ColombiaTransit does not guarantee that the suggested connections are made and is not liable for any damage that results.',
+          'Real-time information (cancellations) is only available for some flights for now.',
+        ],
+      },
+      {
+        header: 'Sources',
+        paragraphs: [
+          'Routes and timetables come from GTFS data published by the operators and transport authorities, or compiled from public timetable information.',
+          'Maps, streets, addresses and places: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors. Address search by Photon.',
+        ],
+      },
+      {
+        header: 'Platform',
+        paragraphs: [
+          'ColombiaTransit uses the open source <a href="https://digitransit.fi/en/" target="_blank" rel="noreferrer">Digitransit</a> platform, developed in Finland by Helsinki Region Transport (HSL), Fintraffic and Waltti, and the <a href="https://www.opentripplanner.org/" target="_blank" rel="noreferrer">OpenTripPlanner</a> journey planner. Our code is on <a href="https://github.com/ColombiaTransit/digitransit-ui" target="_blank" rel="noreferrer">GitHub</a>.',
+        ],
+      },
+      {
+        header: 'Privacy',
+        paragraphs: [
+          'No account is needed. Your favourite places and recent searches are stored only in your browser.',
+          'We measure the use of the site anonymously, without cookies, with our own Matomo installation. We do not share this data with third parties. The addresses and coordinates you search for are not sent to the statistics.',
         ],
       },
     ],
