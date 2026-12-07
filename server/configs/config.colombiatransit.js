@@ -111,7 +111,6 @@ export default {
     'pasto',
     'pereira',
     'popayan',
-    'intercity', // intercity buses not on redBus (ColombiaTransit/colombia-intercity-gtfs)
     'rb', // intercity buses (redBus)
     'santa_marta',
     'sincelejo',
