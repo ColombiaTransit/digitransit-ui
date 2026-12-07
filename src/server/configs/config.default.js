@@ -445,7 +445,7 @@ export default {
     copyright: { label: `© Digitransit ${YEAR}` },
     content: [
       { name: 'menu-feedback', href: 'https://github.com/HSLdevcom/digitransit-ui/issues' },
-      { name: 'about-this-service', route: '/about' }, // ColombiaTransit: English URL paths (shared/utils/path.js),
+      { name: 'about-this-service', route: '/about' }, // ColombiaTransit: English URL paths (shared/utils/path.js)
     ],
   },
 
