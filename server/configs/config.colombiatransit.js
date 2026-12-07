@@ -119,7 +119,6 @@ export default {
     'barranquilla',
     'bucaramanga',
     'cartagena',
-    'rapido_rionegro',
     'tren_flores',
     'turistren',
     // river transport (ColombiaTransit/gtfs-colombia-fluvial)
