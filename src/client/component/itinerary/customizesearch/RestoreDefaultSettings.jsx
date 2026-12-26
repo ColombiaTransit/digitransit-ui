@@ -7,17 +7,18 @@ import { getCustomizedSettings } from '../../../utils/localStorage';
 import Icon from '../../Icon';
 import Snackbar from '../../Snackbar';
 import { useConfigContext } from '../../../hooks/ConfigContext';
+import SrMessage from '../../SrMessage';
 
 export default function RestoreDefaultSettings({ updateSettings }) {
   const config = useConfigContext();
   const intl = useIntl();
   const [showSnackbar, setShowSnackbar] = useState(null);
   const [slideOutRestoreSettingsButton, setSlideOutRestoreSettingsButton] = useState(null);
-  const [snackbarLiveRegionMessage, setSnackBarLiveRegionMessage] = useState('');
   const [restoreButtonLiveRegionMessage, setRestoreButtonLiveRegionMessage] = useState('');
   const hasBeenShownButtonRef = useRef(false);
   const userHasCustomizedSettings = hasCustomizedSettings(config);
   const snackbarTimeout = useRef(null);
+  const focusTargetRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -56,47 +57,47 @@ export default function RestoreDefaultSettings({ updateSettings }) {
     // keep personalization state
     restoredSettings.personalization = personalization;
 
+    // The restore button is removed once defaults are in use; move focus to a stable element
+    // that is labelled with the result; the screen reader announces the label, so the snackbar has
+    // no live region message of its own.
+    focusTargetRef.current?.focus({ preventScroll: true });
     updateSettings(restoredSettings);
     setShowSnackbar(true);
-    setSnackBarLiveRegionMessage(
-      intl.formatMessage({
-        id: 'restore-default-settings-success',
-        defaultMessage: 'Settings restored to default.',
-      }),
-    );
     snackbarTimeout.current = setTimeout(() => {
-      setSnackBarLiveRegionMessage('');
       setShowSnackbar(false);
     }, 4000);
   };
 
   const handleSnackbarClose = () => {
     clearTimeout(snackbarTimeout.current);
-    setSnackBarLiveRegionMessage('');
     setShowSnackbar(false);
   };
 
   const noChangesSRContainer = (
-    <span className="sr-only" aria-live="polite" role="status">
-      <FormattedMessage
-        id="restore-default-settings-aria-label-done"
-        defaultMessage="Default settings are in use."
-      />
-    </span>
+    <SrMessage id="restore-default-settings-aria-label-done" aria-live="polite" role="status" />
   );
 
   return (
     <div className="restore-settings-container">
+      <div
+        ref={focusTargetRef}
+        className="sr-only"
+        tabIndex={-1}
+        role="group"
+        aria-label={intl.formatMessage({
+          id: 'restore-default-settings-success',
+          defaultMessage: 'Settings restored to default.',
+        })}
+      />
       <Snackbar
         show={showSnackbar}
         messageId="restore-default-settings-success"
         defaultMessage="Settings restored to default."
-        liveRegionMessage={snackbarLiveRegionMessage}
         onClose={handleSnackbarClose}
       />
-      <div className="sr-only" aria-live="polite" role="status">
+      <SrMessage aria-live="polite" role="status">
         {restoreButtonLiveRegionMessage}
-      </div>
+      </SrMessage>
       {userHasCustomizedSettings || slideOutRestoreSettingsButton ? (
         <div
           className={cx('restore-settings', {

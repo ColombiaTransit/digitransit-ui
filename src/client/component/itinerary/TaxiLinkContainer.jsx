@@ -7,15 +7,24 @@ import Icon from '../Icon';
 import ExternalLink from '../ExternalLink';
 
 export default function TaxiLinkContainer({ operatorName, infoUrl, bookingUrl, icon }) {
-  const operatorAppText = (
+  // ColombiaTransit: street taxis have no booking app, only an info page (bookingUrl
+  // empty); then the link shows the operator and opens the info page.
+  const operatorAppText = bookingUrl ? (
     <FormattedMessage
       id="open-operator-app"
       values={{ operator: operatorName }}
       defaultMessage="Open the app to use a taxi"
     />
+  ) : (
+    <>
+      {operatorName}: <FormattedMessage id="extra-info" defaultMessage="More info" />
+    </>
   );
 
-  const url = bookingUrl.startsWith('http') ? bookingUrl : infoUrl;
+  const url = bookingUrl?.startsWith('http') ? bookingUrl : infoUrl;
+  if (!url) {
+    return null;
+  }
   const onClick = () => {
     addAnalyticsEvent({
       event: 'sendMatomoEvent',
@@ -56,6 +65,6 @@ export default function TaxiLinkContainer({ operatorName, infoUrl, bookingUrl, i
 TaxiLinkContainer.propTypes = {
   operatorName: PropTypes.string.isRequired,
   infoUrl: PropTypes.string,
-  bookingUrl: PropTypes.string.isRequired,
+  bookingUrl: PropTypes.string,
   icon: PropTypes.string.isRequired,
 };

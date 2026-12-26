@@ -5,8 +5,8 @@ import CanceledTripsForModeQuery from './queries/CanceledTripsForModeQuery';
 import { sortRoutes, withRouteNames } from './utils';
 import { useFilterContext } from './filters/FiltersContext';
 import { useFavourites } from '../../hooks/FavouriteContext';
-import { splitGtfsId } from '../../../shared/utils/gtfs';
 import { useConfigContext } from '../../hooks/ConfigContext';
+import { filterCanceledRoutes } from './filters/filterUtils';
 
 export default function CanceledTripsContainer({ mode, isMobile, dateTime }) {
   const { canceledTripsSummary } = useLazyLoadQuery(CanceledTripsForModeQuery, {
@@ -15,22 +15,25 @@ export default function CanceledTripsContainer({ mode, isMobile, dateTime }) {
   });
   const favourites = useFavourites();
   const favRoutes = favourites.map(({ gtfsId }) => gtfsId);
-  const {
-    selectedFilters: { selectedFeeds },
-  } = useFilterContext();
+  const { selectedFilters } = useFilterContext();
   const { feedIds } = useConfigContext();
 
-  const filteredRoutes = canceledTripsSummary.routes.filter(
-    route =>
-      (!selectedFeeds?.length && feedIds.includes(splitGtfsId(route.route.gtfsId)?.feedId)) ||
-      selectedFeeds?.includes(splitGtfsId(route.route.gtfsId)?.feedId),
+  const filteredRoutes = filterCanceledRoutes(
+    canceledTripsSummary.routes,
+    selectedFilters,
+    feedIds,
   );
 
   return (
     <CanceledTrips
-      canceledRoutes={sortRoutes(withRouteNames(filteredRoutes), favRoutes)}
+      canceledRoutes={sortRoutes(
+        withRouteNames(filteredRoutes),
+        favRoutes,
+        selectedFilters.entity?.gtfsId,
+      )}
       mode={mode}
       isMobile={isMobile}
+      dateTime={dateTime}
     />
   );
 }

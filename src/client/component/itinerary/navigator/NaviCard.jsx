@@ -12,6 +12,7 @@ import usePrevious from './hooks/usePrevious';
 import { IndoorLegType, NaviCardType } from '../../../../shared/utils/constants';
 import { getIndoorLegType } from '../../../utils/indoorUtils';
 import { useConfigContext } from '../../../hooks/ConfigContext';
+import SrMessage from '../../SrMessage';
 
 const iconMap = {
   BICYCLE: 'icon_cyclist',
@@ -34,11 +35,14 @@ export default function NaviCard({
   tailLength,
   cardAnimation,
   platformUpdated = false,
+  live = true,
 }) {
   const config = useConfigContext();
   const [cardExpanded, setCardExpanded] = useState(false);
   const [currentCard, setCurrentCard] = useState(NaviCardType.Default);
   const contentRef = useRef();
+  const instructionsRef = useRef();
+  const [announcement, setAnnouncement] = useState('');
   const { isEqual: legChanged } = usePrevious(leg, (prev, current) =>
     isAnyLegPropertyIdentical(prev, current, ['legId', 'mode']),
   );
@@ -66,6 +70,11 @@ export default function NaviCard({
       element.style.maxHeight = `${element.scrollHeight}px`;
     }
   }, [cardExpanded, currentCard]);
+
+  // Announce the header only when the card changes
+  useEffect(() => {
+    setAnnouncement(live ? instructionsRef.current?.textContent || '' : '');
+  }, [leg?.legId, legType, platformUpdated, live]);
 
   if ((!leg && !nextLeg) || legType === LEGTYPE.PENDING || legType === LEGTYPE.END) {
     return null;
@@ -109,17 +118,18 @@ export default function NaviCard({
   const maxHeight = cardExpanded ? `${contentRef.current?.scrollHeight}px` : '0px';
 
   return (
-    <button
-      type="button"
-      className={`navi-top-card ${cardAnimation}`}
-      onClick={handleClick}
-      aria-expanded={cardExpanded}
-      aria-controls={`navi-card-content-${leg?.legId}`}
-    >
+    <div className={`navi-top-card ${cardAnimation}`}>
+      <SrMessage role="status">{announcement}</SrMessage>
       <div className={cx('main-card', `${currentCard.toLowerCase()}-card-type`)}>
-        <div className="content">
+        <button
+          type="button"
+          className="navi-card-toggle content"
+          onClick={handleClick}
+          aria-expanded={cardExpanded}
+          aria-controls={`navi-card-content-${leg?.legId}`}
+        >
           <Icon img={iconName} className="mode" color={iconColor} omitViewBox />
-          <div className={`instructions ${cardExpanded ? 'expanded' : ''}`}>
+          <div className={`instructions ${cardExpanded ? 'expanded' : ''}`} ref={instructionsRef}>
             <NaviInstructions
               leg={leg}
               nextLeg={nextLeg}
@@ -136,19 +146,20 @@ export default function NaviCard({
               }
             />
           </div>
-          <div type="button" className="navi-top-card-arrow">
+          <div className="navi-top-card-arrow">
             <Icon
               img="icon_arrow-collapse"
               className={`cursor-pointer ${cardExpanded ? 'inverted' : ''}`}
             />
           </div>
-        </div>
+        </button>
         <div
           id={`navi-card-content-${leg?.legId}`}
           className="extension-container"
           style={{ maxHeight }}
           ref={contentRef}
           aria-hidden={!cardExpanded}
+          inert={cardExpanded ? undefined : ''}
         >
           <NaviCardExtension
             focusToPoint={focusToPoint}
@@ -163,7 +174,7 @@ export default function NaviCard({
           />
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -178,4 +189,5 @@ NaviCard.propTypes = {
   tailLength: PropTypes.number.isRequired,
   cardAnimation: PropTypes.string.isRequired,
   platformUpdated: PropTypes.bool,
+  live: PropTypes.bool,
 };

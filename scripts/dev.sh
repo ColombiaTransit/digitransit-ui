@@ -51,7 +51,7 @@ set -eo pipefail
 set -m
 
 if [ -z "$CONFIG" ]; then
-    echo "CONFIG is not set, using 'default'. Set CONFIG=<name> to use a regional deployment (see src/server/configs/config.default.js's themeMap)."
+    echo "CONFIG is not set, using 'default'. Set CONFIG=<name> to use a regional deployment (see src/server/configs/default.js's themeMap)."
 fi
 
 export CONFIG="${CONFIG:-default}"
@@ -73,7 +73,7 @@ case "$API_TYPE" in
     echo "Using API_URL=$API_URL"
     ;;
   development)
-    # This is the default in config.default.js
+    # This is the default in default.js
     export API_URL="https://dev-api.digitransit.fi"
     echo "Using API_URL=$API_URL"
     ;;
@@ -113,12 +113,10 @@ yarn relay-watch &
 pids+=("$!")
 
 # digitransit-search-util-query-utils has its own relay-compiler config
-# (separate from the root app's) for the graphql`` tags in its src. Its
-# "watch" script only runs relay-compiler once before starting rollup -w,
-# so without this it wouldn't regenerate lib/__generated__ if one of its
-# queries is edited during a dev session. Its "relay-watch" script
-# mkdir -p's lib/__generated__ before starting relay-compiler --watch, so
-# this also works on a fresh clone where lib/ doesn't exist yet.
+# (separate from the root app's) for the graphql`` tags in its src. The package
+# watcher (yarn packages-watch) only runs relay-compiler once before its first
+# build, so without this it wouldn't regenerate lib/__generated__ if one of its
+# queries is edited during a dev session.
 yarn workspace @digitransit-search-util/digitransit-search-util-query-utils relay-watch &
 pids+=("$!")
 

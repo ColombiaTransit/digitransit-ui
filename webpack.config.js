@@ -1,6 +1,5 @@
 import path from 'path';
 import fs from 'fs';
-import { createRequire } from 'module';
 import webpack from 'webpack';
 import browserslist from 'browserslist';
 import { browserslistToTargets, Features } from 'lightningcss';
@@ -12,10 +11,9 @@ import CompressionPlugin from 'compression-webpack-plugin';
 // eslint-plugin-import's resolver.
 // eslint-disable-next-line import/no-unresolved
 import { WebpackAssetsManifest } from 'webpack-assets-manifest';
-import { themeEntries, themePath, faviconPlugins } from './scripts/build/contextHelper.js';
+import { themeEntries, faviconPlugins } from './scripts/build/contextHelper.js';
 import sassConfigFunctions from './scripts/build/sassConfigFunctions.js';
 
-const require = createRequire(import.meta.url);
 const rootDir = import.meta.dirname;
 
 const mode = process.env.NODE_ENV;
@@ -32,20 +30,23 @@ const isPrebuiltStaticFile = asset =>
   /^assets\/svg-sprite\.[^/]+\.svg$/.test(asset) ||
   fs.existsSync(path.join(rootDir, 'static', asset.replace(/\.(gz|br)$/, '')));
 
+const jsFilename = isDevelopment ? 'js/[name].js' : 'js/[name].[contenthash].js';
+
+const cssFilename = isDevelopment ? 'css/[name].css' : 'css/[name].[contenthash].css';
+
+// CSS is extracted to files in development too, so the shell links it the
+// same way and the load order matches production.
+const cssExtractLoader = { loader: MiniCssExtractPlugin.loader, options: { publicPath: 'auto' } };
+
+const cssExtractPlugin = new MiniCssExtractPlugin({
+  filename: cssFilename,
+  chunkFilename: cssFilename,
+  // Keeps the "conflicting order" warnings visible as an open item.
+  ignoreOrder: false,
+});
+
 const productionPlugins = [
   ...faviconPlugins,
-  new MiniCssExtractPlugin({
-    filename: 'css/[name].[contenthash].css',
-    chunkFilename: 'css/[name].[contenthash].css',
-    // Explicitly `false` (webpack's own default) rather than omitted.
-    // These warnings are believed harmless (every file involved is CSS Modules
-    // output with locally-scoped, per-file-hashed class names - no shared/global
-    // selectors, no cross-file cascade dependency), but `ignoreOrder` is
-    // intentionally left `false` rather than suppressed with `true`, so
-    // the warnings stay visible as a reminder that this is an open,
-    // unresolved item rather than a fully-accepted non-issue.
-    ignoreOrder: false,
-  }),
   // main.css has ported third-party code, this is the CSS version of the
   // pointer Terser adds to JS bundles.
   new webpack.BannerPlugin({
@@ -69,21 +70,11 @@ const productionPlugins = [
 
 export default {
   mode,
-  entry: {
-    main: [
-      './src/client/publicPath',
-      // Dev-only: first so that it declares the cascade layer order.
-      ...(isDevelopment
-        ? [themePath(process.env.CONFIG || process.env.BASE_CONFIG || 'default')]
-        : []),
-      './src/client/client',
-    ],
-    ...(isProduction ? themeEntries : {}),
-  },
+  entry: { main: ['./src/client/publicPath', './src/client/client'], ...themeEntries },
   output: {
     path: path.join(rootDir, '_static'),
-    filename: isDevelopment ? 'js/[name].js' : 'js/[name].[contenthash].js',
-    chunkFilename: isDevelopment ? 'js/[name].js' : 'js/[contenthash].js',
+    filename: jsFilename,
+    chunkFilename: jsFilename,
     publicPath: '/',
     crossOriginLoading: 'anonymous',
     clean: { keep: isPrebuiltStaticFile },
@@ -129,13 +120,7 @@ export default {
             ],
             ['@babel/preset-react', { development: isDevelopment, runtime: 'automatic' }],
           ],
-          plugins: [
-            'relay',
-            ['@babel/plugin-transform-runtime', { helpers: true }],
-            ...(isProduction
-              ? [['transform-react-remove-prop-types', { mode: 'remove', removeImport: true }]]
-              : []),
-          ],
+          plugins: ['relay', ['@babel/plugin-transform-runtime', { helpers: true }]],
         },
       },
       {
@@ -174,7 +159,7 @@ export default {
         // The workspace packages are `"type": "module"`, so webpack would parse
         // them as strict ESM. Their built `lib/index.js` default-imports CJS
         // packages that mark ESM interop with Babel's `__esModule` flag (e.g.
-        // `@hsl-fi/shimmer`): strict ESM binds the whole `module.exports`, so
+        // `@hsl-fi/modal`): strict ESM binds the whole `module.exports`, so
         // the component is an object and React throws "Element type is
         // invalid". `javascript/auto` unwraps `.default` as in `src/client/`,
         // and `fullySpecified: false` resolves extensionless subpath imports
@@ -187,9 +172,7 @@ export default {
       {
         test: /\.scss$/,
         use: [
-          isDevelopment
-            ? 'style-loader'
-            : { loader: MiniCssExtractPlugin.loader, options: { publicPath: 'auto' } },
+          cssExtractLoader,
           {
             loader: 'css-loader',
             // `import styles from './x.module.scss'`, as in the packages.
@@ -217,23 +200,9 @@ export default {
         test: /\.css$/,
         include: /node_modules\/@hsl-fi/,
         sideEffects: true,
-        use: [
-          isDevelopment
-            ? 'style-loader'
-            : { loader: MiniCssExtractPlugin.loader, options: { publicPath: 'auto' } },
-          'css-loader',
-        ],
+        use: [cssExtractLoader, 'css-loader'],
       },
-      {
-        test: /\.css$/,
-        exclude: /node_modules\/@hsl-fi/,
-        use: [
-          isDevelopment
-            ? 'style-loader'
-            : { loader: MiniCssExtractPlugin.loader, options: { publicPath: 'auto' } },
-          'css-loader',
-        ],
-      },
+      { test: /\.css$/, exclude: /node_modules\/@hsl-fi/, use: [cssExtractLoader, 'css-loader'] },
       {
         test: /\.(eot|gif|png|ttf|woff|svg|jpeg|jpg)$/,
         // webpack5 built-in asset modules, replacing file-loader/url-loader.
@@ -249,30 +218,7 @@ export default {
     process.env.WEBPACK_DEVTOOL === 'false'
       ? false
       : process.env.WEBPACK_DEVTOOL || (isProduction ? 'source-map' : 'eval'),
-  plugins: [
-    // webpack4 used to implicitly polyfill Node globals ("process",
-    // "Buffer", ...) in browser bundles; webpack5 dropped that automatic
-    // behavior, so any bundled code (ours or a dependency's) that
-    // references one of these bare globals now throws "X is not defined"
-    // at runtime unless we provide it ourselves. Needed in both dev and
-    // prod. Our own client code doesn't need either of these (it reads
-    // window.config instead of process.env client-side, and doesn't use
-    // Buffer at all), but mqtt (used by src/client/utils/mqttClient.js for
-    // real-time vehicle-position streaming) and its dependencies do:
-    // - mqtt's client and readable-stream read process.nextTick,
-    //   process.browser and process.version as bare, unguarded
-    //   module-top-level globals - this crashes without the "process" shim.
-    //   Note process/browser's process.env is always {} (no real env
-    //   values), so this only prevents crashes; it doesn't expose actual
-    //   build-time environment variables to the browser.
-    // - mqtt-packet calls Buffer.from/Buffer.alloc etc. the same way - this
-    //   crashes without the "Buffer" shim.
-    new webpack.ProvidePlugin({
-      process: require.resolve('process/browser'),
-      Buffer: ['buffer', 'Buffer'],
-    }),
-    ...(isDevelopment ? [] : productionPlugins),
-  ],
+  plugins: [cssExtractPlugin, ...(isDevelopment ? [] : productionPlugins)],
   optimization: {
     minimizer: [
       new TerserJsPlugin({ parallel: true }),
@@ -313,7 +259,9 @@ export default {
         },
       },
     },
-    runtimeChunk: isProduction ? 'single' : false,
+    // One runtime for all entries, which the shell inlines. In development a
+    // second runtime (the theme's) would break hot updates.
+    runtimeChunk: 'single',
   },
   performance: { hints: false },
   cache: {
@@ -337,11 +285,5 @@ export default {
     extensions: ['.mjs', '.js', '.jsx', '.json'],
     mainFields: ['browser', 'module', 'main'],
     alias: { lodash: 'lodash-es', 'lodash.merge': 'lodash-es/merge' },
-    // webpack5 no longer auto-polyfills Node core modules. `net`/`tls`
-    // are already stubbed to `false` by mqtt's own package.json `browser`
-    // field remapping, but its `url.parse()` call for parsing broker URLs
-    // is real (reachable) code in the browser bundle, so it needs an
-    // actual browser-compatible implementation, not an empty stub.
-    fallback: { url: require.resolve('url/') },
   },
 };

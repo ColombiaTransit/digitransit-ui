@@ -1,8 +1,9 @@
 import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
-import Shimmer from '@hsl-fi/shimmer';
+import { Skeleton } from '@hsl-fi/loading-indicators';
 import NearYouButton from './NearYouButton';
 import { isKeyboardSelectionEvent } from './utils';
+import styles from './styles.module.scss';
 
 const MODAL_FONT_WEIGHT = 325;
 
@@ -45,6 +46,7 @@ export default function ModeButton({
   return (
     <div
       ref={linkRef}
+      className={styles['mode-button']}
       aria-label={formatMessage({ id: mode })}
       role="link"
       tabIndex="0"
@@ -55,9 +57,10 @@ export default function ModeButton({
         }
       }}
     >
-      <Shimmer active={loading}>
+      <div className={styles['skeleton-host']}>
         <NearYouButton {...buttonProps} />
-      </Shimmer>
+        {loading && <Skeleton variant="expanding" className={styles.skeleton} />}
+      </div>
     </div>
   );
 }
