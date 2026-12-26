@@ -2,7 +2,7 @@
 @use '../default/theme';
 
 // ColombiaTransit: primary colour #dc0451 (set as colors.primary in
-// src/server/configs/config.colombiatransit.js), secondary 20% darker.
+// src/server/configs/colombiatransit.js), secondary 20% darker.
 @layer theme {
   :root {
     --theme-secondary-color: #{color.adjust(#dc0451, $lightness: -20%)};

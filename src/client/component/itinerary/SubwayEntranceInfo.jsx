@@ -2,6 +2,7 @@ import { FormattedMessage } from 'react-intl';
 import PropTypes from 'prop-types';
 import Icon from '../Icon';
 import { WheelchairBoarding } from '../../../shared/utils/constants';
+import SrMessage from '../SrMessage';
 
 export default function SubwayEntranceInfo({
   type, // exit / entrance
@@ -9,18 +10,15 @@ export default function SubwayEntranceInfo({
   entranceAccessible = WheelchairBoarding.NoInformation,
 }) {
   return (
-    <div className="subway-entrance-info-container" aria-labelledby="subway-entrance-label">
-      <span id="subway-entrance-label" className="sr-only">
-        <FormattedMessage
-          id={
-            entranceAccessible === WheelchairBoarding.Possible
-              ? `subway-${type}.sr-description.accessible`
-              : `subway-${type}.sr-description`
-          }
-          defaultMessage={`${type} ${entranceName}`}
-          values={{ entranceName }}
-        />
-      </span>
+    <div className="subway-entrance-info-container">
+      <SrMessage
+        id={
+          entranceAccessible === WheelchairBoarding.Possible
+            ? `subway-${type}.sr-description.accessible`
+            : `subway-${type}.sr-description`
+        }
+        values={{ entranceName }}
+      />
 
       <div className="subway-entrance-info-text" aria-hidden="true">
         <FormattedMessage id={`station-${type}`} defaultMessage={type} />

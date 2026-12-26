@@ -1,4 +1,5 @@
 import { useIntl } from 'react-intl';
+import { Helmet } from 'react-helmet';
 import cx from 'classnames';
 import PropTypes from 'prop-types';
 import { useEffect, Suspense, useState } from 'react';
@@ -54,6 +55,7 @@ export default function TrafficNow({ dateTime }) {
 
   return (
     <div className="traffic-now design-system">
+      <Helmet title={intl.formatMessage({ id: 'traffic-now', defaultMessage: 'Traffic now' })} />
       {!isMobileCanceledTripsView && !(isDetailsView && mobile) && (
         <>
           <Gutterer maxWidth="1440px" contentStyles={{ display: 'flex' }}>
@@ -64,7 +66,7 @@ export default function TrafficNow({ dateTime }) {
       )}
       <Gutterer
         maxWidth="1440px"
-        className={mobile ? 'traffic-now__content--mobile' : undefined}
+        className="traffic-now__content"
         leftGutterStyles={{ backgroundColor: 'var(--white)' }}
         rightGutterStyles={{ backgroundColor: 'var(--background-color-lighter)' }}
       >

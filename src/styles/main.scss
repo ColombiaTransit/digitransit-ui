@@ -40,7 +40,7 @@
 @use '../client/component/itinerary/customizesearch/customize-search';
 @use '../client/component/itinerary/customizesearch/search-settings-dropdown';
 @use '../client/component/snackbar';
-@use '../client/component/itinerary/itinerary-summary';
+@use '../client/component/itinerary/itinerary-list-row';
 @use '../client/component/itinerary/itinerary-page';
 @use '../client/component/itinerary/origin-destination-bar';
 @use '../client/component/itinerary/search-settings';
@@ -48,7 +48,6 @@
 @use '../client/component/itinerary/itinerary-profile';
 @use '../client/component/itinerary/street-mode-selector';
 @use '../client/component/itinerary/street-mode-selector-button';
-@use '../client/component/itinerary/street-mode-selector-shimmer';
 @use '../client/component/itinerary/itinerary-list-header';
 @use '../client/component/itinerary/weather-details';
 @use '../client/component/itinerary/settings-panel';

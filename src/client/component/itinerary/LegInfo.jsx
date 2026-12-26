@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import cx from 'classnames';
 import Link from 'found/Link';
 import PropTypes from 'prop-types';
@@ -17,7 +17,6 @@ import RouteNumberContainer from '../RouteNumberContainer';
 
 export default function LegInfo({
   leg,
-  hasNoShortName,
   headsign,
   alertSeverityLevel,
   isAlternativeLeg,
@@ -29,8 +28,11 @@ export default function LegInfo({
   isTransitLeg,
 }) {
   const { formatMessage } = useIntl();
+  const { shortName } = leg.route;
+  const hasNoShortName = shortName && /^([^0-9]*)$/.test(shortName) && shortName.length > 3;
   const config = useConfigContext();
   const [capacityModalOpen, setCapacityModalOpen] = useState(false);
+  const capacityButtonRef = useRef(null);
   const { constantOperationRoutes } = config;
   const shouldLinkToTrip = !constantOperationRoutes || !constantOperationRoutes[leg.route.gtfsId];
   const mode = isCallAgency
@@ -42,6 +44,19 @@ export default function LegInfo({
       );
   const capacity = getCapacityForLeg(config, leg);
   const startTime = legTimeStr(leg.start);
+  const routeLabel = `${formatMessage({
+    id: modeToTranslationId(mode, config),
+    defaultMessage: 'Vehicle',
+  })} ${(leg.route.shortName || leg.trip.tripShortName)?.toLowerCase()}`;
+  // Focusing the link reads only its label. The main leg's time is in the sentence around the link.
+  const linkLabel = [
+    routeLabel,
+    headsign,
+    isAlternativeLeg && leg.realTime && formatMessage({ id: 'realtime' }),
+    isAlternativeLeg && displayTime && startTime,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   const routeNumber = (
     <span aria-hidden="true">
@@ -102,17 +117,14 @@ export default function LegInfo({
             leg.trip.pattern.code,
             shouldLinkToTrip && leg.trip.gtfsId,
           )}
-          aria-label={`${formatMessage({
-            id: modeToTranslationId(mode, config),
-            defaultMessage: 'Vehicle',
-          })} ${(leg.route.shortName || leg.trip?.tripShortName)?.toLowerCase()}`}
+          aria-label={linkLabel}
         >
           <span aria-hidden="true">
             <RouteNumber
               mode={mode}
               alertSeverityLevel={alertSeverityLevel}
               color={leg.route.color ? `#${leg.route.color}` : undefined}
-              text={leg.route.shortName || leg.trip?.tripShortName}
+              text={leg.route.shortName || leg.trip.tripShortName}
               realtime={false}
               withBar
               fadeLong
@@ -120,7 +132,9 @@ export default function LegInfo({
           </span>
         </Link>
       )}
-      <div className="headsign">{headsign}</div>
+      <div className="headsign" aria-hidden="true">
+        {headsign}
+      </div>
       {config.showTransitLegDistance && (
         <div className={cx({ 'distance-bold': config.emphasizeDistance })}>
           {(leg.distance / 1000).toFixed(1)} km
@@ -128,6 +142,7 @@ export default function LegInfo({
       )}
       {capacity && (
         <button
+          ref={capacityButtonRef}
           type="button"
           className="capacity-icon-container"
           onClick={() => setCapacityModalOpen(true)}
@@ -140,19 +155,16 @@ export default function LegInfo({
         </button>
       )}
       {displayTime && (
-        <>
-          <span className="sr-only">
-            {`${startTime} ${leg.realTime ? formatMessage({ id: 'realtime' }) : ''}`}
-          </span>
-          <span className={cx('leg-departure-time', { realtime: leg.realTime })} aria-hidden="true">
-            {startTime}
-          </span>
-        </>
+        <span className={cx('leg-departure-time', { realtime: leg.realTime })} aria-hidden="true">
+          {startTime}
+        </span>
       )}
       {capacityModalOpen && (
         <CapacityModal
           onClose={() => {
             setCapacityModalOpen(false);
+            // The dialog focuses its heading on open, so it can't restore focus itself.
+            requestAnimationFrame(() => capacityButtonRef.current?.focus());
             if (changeHash) {
               setTimeout(() => {
                 changeHash(tabIndex);
@@ -167,7 +179,6 @@ export default function LegInfo({
 
 LegInfo.propTypes = {
   leg: legShape.isRequired,
-  hasNoShortName: PropTypes.bool,
   headsign: PropTypes.string.isRequired,
   alertSeverityLevel: PropTypes.string,
   isAlternativeLeg: PropTypes.bool.isRequired,

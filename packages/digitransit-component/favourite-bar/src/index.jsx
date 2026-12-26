@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 import { IntlProvider, useIntl } from 'react-intl';
 import cx from 'classnames';
-import Shimmer from '@hsl-fi/shimmer';
+import { Skeleton } from '@hsl-fi/loading-indicators';
 import SuggestionItem from '@digitransit-component/digitransit-component-suggestion-item';
 import Icon, { defaultColors } from '@digitransit-component/digitransit-component-icon';
 import { formatFavouritePlaceLabel } from '@digitransit-search-util/digitransit-search-util-uniq-by-label';
@@ -25,17 +25,6 @@ const FAVOURITE_ICON_ID_TO_NAME = {
   icon_work: 'work',
 };
 
-const isKeyboardSelectionEvent = event => {
-  const space = [13, ' ', 'Spacebar'];
-  const enter = [32, 'Enter'];
-  const key = (event && (event.key || event.which || event.keyCode)) || '';
-  if (!key || !space.concat(enter).includes(key)) {
-    return false;
-  }
-  event.preventDefault();
-  return true;
-};
-
 /**
  * Utility to format location [name, address] pair.
  * @param {LocationProperties} favourite
@@ -53,13 +42,11 @@ const FavouriteLocation = ({ clickItem, iconId, text, label, isLoading = false, 
   return (
     <button
       type="button"
-      tabIndex="0"
       className={cx(styles['favourite-content'])}
       onClick={clickItem}
-      onKeyDown={e => isKeyboardSelectionEvent(e) && clickItem()}
       aria-label={ariaLabel}
     >
-      <Shimmer active={isLoading} className={styles.shimmer}>
+      <div className={styles['skeleton-host']}>
         <span className={cx(styles.icon, styles[iconId])}>
           <Icon img={iconId} color={color} />
         </span>
@@ -67,7 +54,8 @@ const FavouriteLocation = ({ clickItem, iconId, text, label, isLoading = false, 
           <div className={styles.name}>{text}</div>
           <div className={styles.address}>{label}</div>
         </div>
-      </Shimmer>
+        {isLoading && <Skeleton variant="expanding" radius="rounded" className={styles.skeleton} />}
+      </div>
     </button>
   );
 };
@@ -183,13 +171,7 @@ function FavouriteBarContent({
 
   const handleKeyDown = (event, index) => {
     const key = (event && (event.key || event.which || event.keyCode)) || '';
-    if (isKeyboardSelectionEvent(event)) {
-      if (!listOpen) {
-        toggleList();
-      } else {
-        suggestionSelected(index);
-      }
-    } else if (key === 'Escape' || key === 27) {
+    if (key === 'Escape' || key === 27) {
       if (listOpen) {
         toggleList();
       }
@@ -206,10 +188,8 @@ function FavouriteBarContent({
     const id = `favourite-suggestion-list--item-${index}`;
     return (
       <li key={`favourite-suggestion-item-${index}`}>
-        <div
-          role="button"
+        <button
           type="button"
-          tabIndex="0"
           id={id}
           className={cx(styles['favourite-suggestion-item'])}
           onClick={() => suggestionSelected(index)}
@@ -220,7 +200,7 @@ function FavouriteBarContent({
           aria-label={`${item?.name || ''} ${item?.address || ''} ${ariaLabelSuffix}`}
         >
           <SuggestionItem item={item} colors={colors} />
-        </div>
+        </button>
       </li>
     );
   };
@@ -268,9 +248,10 @@ function FavouriteBarContent({
           aria-expanded={listOpen}
           aria-label={formatMessage({ id: 'open-favourites' })}
         >
-          <Shimmer active={isLoading}>
+          <div className={styles['skeleton-host']}>
             <Icon img={expandIcon} color={primary} />
-          </Shimmer>
+            {isLoading && <Skeleton variant="expanding" className={styles.skeleton} />}
+          </div>
         </button>
       </div>
       <div className={styles['favourite-suggestion-container']}>

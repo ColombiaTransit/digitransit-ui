@@ -4,7 +4,7 @@ import fs from 'fs';
 
 import FaviconsWebpackPlugin from 'favicons-webpack-plugin';
 
-import { getNamedConfiguration } from '../../src/server/configs/config.js';
+import { getNamedConfiguration } from '../../src/server/utils/config.js';
 
 // Configs that only serve as a runtime `BASE_CONFIG` merge base, never a deployable `CONFIG` value.
 const BASE_ONLY_CONFIGS = ['waltti'];
@@ -17,13 +17,13 @@ function getAllConfigs() {
   const srcDirectory = './src/server/configs';
   return fs
     .readdirSync(srcDirectory)
-    .filter(file => /^config\.\w+\.js$/.test(file))
-    .map(file => file.replace('config.', '').replace('.js', ''))
+    .filter(file => /^\w+\.js$/.test(file))
+    .map(file => file.replace('.js', ''))
     .filter(theme => !BASE_ONLY_CONFIGS.includes(theme))
     .map(theme => getNamedConfiguration(theme));
 }
 
-export function themePath(theme) {
+function themePath(theme) {
   const themeCss = `./src/styles/themes/${theme}/theme.scss`;
   return fs.existsSync(themeCss) ? themeCss : './src/styles/themes/default/theme.scss';
 }

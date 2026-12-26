@@ -2,16 +2,16 @@
 
 This branch (`colombiatransit`) is HSL's Digitransit-UI (`v3`) plus the
 ColombiaTransit theme and changes for https://colombiatransit.co. Last merge
-from HSL: 7 December 2026 (up to HSL #6250).
+from HSL: 26 December 2026 (up to HSL #6284).
 
 ## Theme and configuration
 
 | File | |
 |---|---|
-| `src/server/configs/config.colombiatransit.js` | URLs, languages, feeds (`feedIds`), transport modes, bike sharing, map area, texts |
+| `src/server/configs/colombiatransit.js` | URLs, languages, feeds (`feedIds`), transport modes, bike sharing, map area, texts |
 | `src/styles/themes/colombiatransit/theme.scss` | colours (primary `#dc0451`, the rest derived from it) |
 | `src/client/assets/images/colombiatransit/` | navbar logo; `colombiatransit-favicon.png` is picked up by name for the favicons |
-| `src/server/configs/config.default.js` | `colombiatransit` in `themeMap`, plus the shared options below |
+| `src/server/configs/default.js` | `colombiatransit` in `themeMap`, plus the shared options below |
 | `.github/workflows/colombiatransit-image.yml` | builds `ghcr.io/colombiatransit/digitransit-ui` |
 | `colombiatransit/` | compose file, Traefik file, this README |
 
@@ -49,7 +49,7 @@ Keep these in mind when merging from HSL; they are where conflicts come from.
   `nearby`, `favourites`, `timetable`, `alerts`, `bike-stations`, `bike-parks`,
   `car-parks`, `scooters`, `search`, `traffic`, `about`.
 - The same defaults in the packages (`autosuggest`, `digitransit-search-util`,
-  `future-route`), the menu link in `config.default.js` and the traffic page
+  `future-route`), the menu link in `default.js` and the traffic page
   (`/traffic/alert/…`, `/traffic/cancellations/…` in `routes.jsx`,
   `Disruptions.jsx`, `CanceledTripCard.jsx`).
 - After a merge, grep for new Finnish paths: `reitti`, `pysakit`, `linjat`,
@@ -59,7 +59,7 @@ Keep these in mind when merging from HSL; they are where conflicts come from.
 TransMiCable, MIOCable, Monserrate)
 - Icons `icon_gondola*.svg` in `src/client/assets/icons/default/` and in the
   `icon` package; colour `#00a39f` (`colors.gondola`, `--gondola-color`).
-- `transportModes.gondola` in `config.default.js`, map layer *Cable car
+- `transportModes.gondola` in `default.js`, map layer *Cable car
   stations* (`MapLayersDialogContent`, `mapLayerUtils`, `MapLayerContext`,
   `shapes.js`), itinerary circles (`Legs.jsx`, `itinerary.scss`), stop icons
   (`ThemedIcon`, `StopServiceStatusBanner`), search suggestions
@@ -87,7 +87,7 @@ ColombiaTransit/gtfs-colombia-taxi)
 
 **Matomo instead of Google Analytics** (from stadtnavi)
 - `src/shared/utils/analyticsUtils.js`, options `MATOMO_URL`, `MATOMO_SITE_ID`,
-  `MATOMO_DISABLE_COOKIES` in `config.default.js`; see `docs/Analytics.md`.
+  `MATOMO_DISABLE_COOKIES` in `default.js`; see `docs/Analytics.md`.
 
 The work from 2024 (old config, theme, logos and the airplane changes) is kept
 on the branch `mvanlaar-airplanes`.
@@ -136,4 +136,5 @@ Check after every merge:
 - new keys in `en.js` and in the packages' `en` blocks have a Spanish version
   (`test/unit/client/translations` and `hslfiLocale.test.js` catch part of it);
 - no new Finnish paths (list above);
-- the theme and favicon are still found (HSL moved them once, to `src/`).
+- the theme and favicon are still found (HSL moved them once, to `src/`), and
+  the config still loads (HSL renamed `config.<theme>.js` to `<theme>.js`).

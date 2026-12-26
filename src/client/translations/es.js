@@ -189,6 +189,7 @@ export default {
     'disruptions-found-amount':
       '{amount, plural, =0 {No se encontraron novedades} one {Se encontró 1 novedad} other {Se encontraron {amount} novedades} }',
     'disruptions-refresh': 'Cargar página',
+    'disruptions-results-per-page': 'Filas por página',
     'disruptions-tab.sr-disruptions': 'Una o más novedades conocidas',
     'disruptions-tab.sr-no-disruptions': 'No hay novedades conocidas',
     'disruptions-update-available': 'Hay actualizaciones',
@@ -294,30 +295,45 @@ export default {
     'itinerary-in-the-past-link': 'Salir ahora ›',
     'itinerary-in-the-past-title': 'No se pueden mostrar las opciones de viaje',
     'itinerary-indoor-route': 'Ruta interior',
-    'itinerary-page.itineraries-loaded': 'Resultados de búsqueda cargados',
+    'itinerary-list-row.call-agency-description':
+      'Servicio por llamada; vea los detalles del viaje.',
+    'itinerary-list-row.clickable-area-description': 'Ver en el mapa',
+    'itinerary-list-row.description':
+      'Viaje que sale el {departureDate} a las {departureTime} y llega el {arrivalDate} a las {arrivalTime}. {firstDeparture} {transfers} Tiempo total {totalTime}.',
+    'itinerary-list-row.first-leg-start-time':
+      'Sale a las {firstDepartureTime} {firstDepartureStopType} {firstDepartureStop}{firstDeparturePlatform}',
+    'itinerary-list-row.first-leg-start-time-citybike':
+      'Salida a las {firstDepartureTime} desde la estación de bicicletas {firstDepartureStop}',
+    'itinerary-list-row.first-leg-start-time-scooter':
+      'Salida a las {firstDepartureTime} desde el lugar de recogida de la patineta',
+    'itinerary-list-row.first-leg-start-time-sr':
+      '{vehicle} sale a las {firstDepartureTime} {firstDepartureStopType} {firstDepartureStop} {firstDeparturePlatform}.',
+    'itinerary-list-row.first-leg-start-time-taxi':
+      'Salida a las {firstDepartureTime} desde el punto de recogida del taxi',
+    'itinerary-list-row.hint-open': 'Abrir los detalles del viaje.',
+    'itinerary-list-row.hint-select': 'Seleccione para ver en el mapa.',
+    'itinerary-list-row.hint-selected':
+      'Seleccionado. Actívelo otra vez para abrir los detalles del viaje.',
+    'itinerary-list-row.no-transit-legs': 'Salga cuando quiera',
+    'itinerary-list-row.park-and-ride-bike':
+      'Vaya en bicicleta y déjela en un parqueadero de intercambio',
+    'itinerary-list-row.park-and-ride-bike-named': 'Vaya en bicicleta hasta {name} y déjela allí',
+    'itinerary-list-row.park-and-ride-car':
+      'Vaya en carro y déjelo en un parqueadero de intercambio',
+    'itinerary-list-row.park-and-ride-car-named': 'Vaya en carro hasta {name} y déjelo allí',
+    'itinerary-list-row.transfers': 'Transbordo {vehicle} en el paradero {stopName}',
+    'itinerary-list-row.transfers-to-rental': 'Transbordo {vehicle}',
+    'itinerary-page.itineraries-added-bottom':
+      '{count, plural, one {Se cargó 1 opción más al final de la lista} other {Se cargaron {count} opciones más al final de la lista}}',
+    'itinerary-page.itineraries-added-top':
+      '{count, plural, one {Se cargó 1 opción más al principio de la lista} other {Se cargaron {count} opciones más al principio de la lista}}',
+    'itinerary-page.itineraries-loaded':
+      '{count, plural, =0 {No hay opciones de viaje de {from} a {to}} one {1 opción de viaje de {from} a {to}} other {{count} opciones de viaje de {from} a {to}}}',
     'itinerary-page.loading-itineraries': 'Cargando resultados de búsqueda',
     'itinerary-page.show-details': 'Ver los detalles del viaje',
-    'itinerary-page.show-details-label': 'Ver los detalles de la opción {number}',
+    'itinerary-page.show-details-label': 'Abrir la opción de viaje {number}',
     'itinerary-page.title': 'Viaje',
     'itinerary-summary-page.description': 'Opciones de viaje',
-    'itinerary-summary-row.call-agency-description':
-      'Servicio por llamada; vea los detalles del viaje.',
-    'itinerary-summary-row.clickable-area-description': 'Ver en el mapa',
-    'itinerary-summary-row.description':
-      'Viaje que sale el {departureDate} a las {departureTime} y llega el {arrivalDate} a las {arrivalTime}. {firstDeparture} {transfers} Tiempo total {totalTime}.',
-    'itinerary-summary-row.first-leg-start-time':
-      'Sale a las {firstDepartureTime} {firstDepartureStopType} {firstDepartureStop}{firstDeparturePlatform}',
-    'itinerary-summary-row.first-leg-start-time-citybike':
-      'Salida a las {firstDepartureTime} desde la estación de bicicletas {firstDepartureStop}',
-    'itinerary-summary-row.first-leg-start-time-scooter':
-      'Salida a las {firstDepartureTime} desde el lugar de recogida de la patineta',
-    'itinerary-summary-row.first-leg-start-time-sr':
-      '{vehicle} sale a las {firstDepartureTime} {firstDepartureStopType} {firstDepartureStop} {firstDeparturePlatform}.',
-    'itinerary-summary-row.first-leg-start-time-taxi':
-      'Salida a las {firstDepartureTime} desde el punto de recogida del taxi',
-    'itinerary-summary-row.no-transit-legs': 'Salga cuando quiera',
-    'itinerary-summary-row.transfers': 'Transbordo {vehicle} en el paradero {stopName}',
-    'itinerary-summary-row.transfers-to-rental': 'Transbordo {vehicle}',
     'itinerary-summary.bike-boarding-information':
       'Puede llevar su bicicleta en el vehículo. Consulte con el operador si el transporte de bicicletas tiene un costo adicional',
     'itinerary-summary.bikeAndPublic-bus-title': 'Lleve su bicicleta en el bus',
@@ -396,6 +412,7 @@ export default {
     'modes.to-subway': 'la estación de metro',
     'modes.to-taxi': ' ',
     'modes.to-tram': 'el paradero de tranvía',
+    'modes.to-via-point': 'punto intermedio',
     'more-departures': 'Más salidas',
     'move-on-map': 'Moverse en el mapa',
     'navi-change-info': 'Le avisaremos de cualquier cambio',
@@ -745,7 +762,6 @@ export default {
     'stop-virtual-monitor': 'Pantalla del paradero',
     stops: 'Paraderos',
     'stops-near-you.description': 'Horarios de paraderos y vehículos cerca de usted',
-    'stops-near-you.title': 'Horarios de paraderos cercanos',
     'street-mode-bike-aria':
       'Ver el recorrido en bicicleta. Duración {duration}, distancia {length}',
     'street-mode-bikeandvehicle-aria':
